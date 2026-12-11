@@ -36,7 +36,9 @@ jobs:
           cargo install cargo-ndk --locked
 
       - name: Tests van de kern
-        run: cargo test --lib --release
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig1-dev libxkbcommon-dev > /dev/null
+          cargo test --lib --release
 
       - name: Ondertekeningssleutel klaarzetten
         run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/homecontrol-release.jks"
