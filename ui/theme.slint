@@ -221,11 +221,12 @@ export component Chip inherits Rectangle {
     in property <bool> active;
     in property <string> icon;
     in property <color> tone: T.accent;
+    in property <brush> idle: T.cell;
     callback clicked();
     height: 38px;
     width: row.preferred-width + 30px;
     border-radius: 19px;
-    background: root.active ? root.tone : ta.pressed ? T.cell-pressed : T.cell;
+    background: root.active ? root.tone : ta.pressed ? T.cell-pressed : root.idle;
     animate background { duration: 160ms; }
     row := HorizontalLayout {
         spacing: 6px;

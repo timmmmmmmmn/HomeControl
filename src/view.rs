@@ -855,7 +855,15 @@ pub fn detail(h: &Home, e: &Entity, fav: bool) -> DetailView {
         .iter()
         .filter(|(k, v)| !HIDE_ATTRS.contains(&k.as_str()) && !v.is_null() && !k.ends_with("_list"))
         .map(|(k, v)| {
-            let val = if k == "brightness" { v.as_f64().map(|b| format!("{}%", (b / 2.55).round())).unwrap_or_default() } else { attr_text(v) };
+            let val = match (k.as_str(), v) {
+                ("brightness", _) => v.as_f64().map(|b| format!("{}%", (b / 2.55).round())).unwrap_or_default(),
+                ("hvac_action", Value::String(a)) => fmt::hvac_action(a).to_string(),
+                ("hvac_mode", Value::String(a)) => fmt::hvac(a).to_string(),
+                ("fan_mode" | "swing_mode" | "preset_mode" | "swing_horizontal_mode", Value::String(a)) => tr_mode(a),
+                (k, Value::Number(_)) if k.contains("temp") && !k.contains("step") => format!("{}°", attr_text(v)),
+                (k, Value::Number(_)) if k.contains("humidity") => format!("{}%", attr_text(v)),
+                _ => attr_text(v),
+            };
             KV { k: ss(attr_label(k)), v: ss(val.chars().take(300).collect::<String>()) }
         })
         .chain(std::iter::once(KV { k: ss("Entiteit"), v: ss(&e.id) }))

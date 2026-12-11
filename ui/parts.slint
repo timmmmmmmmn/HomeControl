@@ -199,14 +199,14 @@ export component TileCard inherits Rectangle {
                 font-family: T.font;
                 font-weight: 600;
                 font-size: 15px;
-                overflow: elide;
+                overflow: elide; min-width: 0px;
             }
             Text {
                 text: root.t.state;
                 color: T.text2;
                 font-family: T.font;
                 font-size: 13px;
-                overflow: elide;
+                overflow: elide; min-width: 0px;
             }
         }
     }
@@ -244,8 +244,8 @@ export component SmallTile inherits Rectangle {
             }
         }
         Rectangle { vertical-stretch: 1; }
-        Text { text: root.t.name; color: root.t.avail ? T.text : T.text2; font-family: T.font; font-weight: 600; font-size: 14px; overflow: elide; }
-        Text { text: root.t.state; color: T.text2; font-family: T.font; font-size: 12px; overflow: elide; }
+        Text { text: root.t.name; color: root.t.avail ? T.text : T.text2; font-family: T.font; font-weight: 600; font-size: 14px; overflow: elide; min-width: 0px; }
+        Text { text: root.t.state; color: T.text2; font-family: T.font; font-size: 12px; overflow: elide; min-width: 0px; }
     }
     if root.editing: EditOverlay { block: root.block; id: root.t.id; }
 }
@@ -314,8 +314,8 @@ export component BigTile inherits Rectangle {
             }
         }
         Rectangle { vertical-stretch: 1; }
-        Text { text: root.t.name; color: root.t.avail ? T.text : T.text2; font-family: T.font; font-weight: 700; font-size: 17px; overflow: elide; }
-        Text { text: root.t.state; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; }
+        Text { text: root.t.name; color: root.t.avail ? T.text : T.text2; font-family: T.font; font-weight: 700; font-size: 17px; overflow: elide; min-width: 0px; }
+        Text { text: root.t.state; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; min-width: 0px; }
     }
     if root.editing: EditOverlay { block: root.block; id: root.t.id; }
 }
@@ -354,13 +354,13 @@ export component TileRow inherits Rectangle {
             alignment: center;
             spacing: 1px;
             horizontal-stretch: 1;
-            Text { text: root.t.name; color: T.text; font-family: T.font; font-weight: 600; font-size: 16px; overflow: elide; }
+            Text { text: root.t.name; color: T.text; font-family: T.font; font-weight: 600; font-size: 16px; overflow: elide; min-width: 0px; }
             Text {
                 text: root.show-area ? (root.t.area != "" ? root.t.area : root.t.id) : root.t.state;
                 color: T.text3;
                 font-family: T.font;
                 font-size: 13px;
-                overflow: elide;
+                overflow: elide; min-width: 0px;
             }
         }
         Text {
@@ -371,7 +371,7 @@ export component TileRow inherits Rectangle {
             vertical-alignment: center;
             horizontal-alignment: right;
             max-width: 140px;
-            overflow: elide;
+            overflow: elide; min-width: 0px;
         }
     }
     if !root.last: Sep { y: parent.height - 1px; inset: 64px; }
@@ -472,8 +472,8 @@ export component AreaTile inherits Rectangle {
             }
         }
         Rectangle { vertical-stretch: 1; }
-        Text { text: root.a.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 16px; overflow: elide; }
-        Text { text: root.a.sub; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; }
+        Text { text: root.a.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 16px; overflow: elide; min-width: 0px; }
+        Text { text: root.a.sub; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; min-width: 0px; }
     }
     ta := TouchArea { clicked => { App.open-area(root.a.id); } }
 }
@@ -547,7 +547,7 @@ export component PersonChip inherits Rectangle {
             font-weight: 600;
             font-size: 12px;
             horizontal-alignment: center;
-            overflow: elide;
+            overflow: elide; min-width: 0px;
         }
     }
     TouchArea { clicked => { App.open(root.p.id); } }
@@ -614,12 +614,12 @@ export component MiniPlayer inherits Rectangle {
             alignment: center;
             spacing: 2px;
             horizontal-stretch: 1;
-            Text { text: root.m.title; color: T.text; font-family: T.font; font-weight: 700; font-size: 16px; overflow: elide; }
-            Text { text: root.m.artist; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; }
+            Text { text: root.m.title; color: T.text; font-family: T.font; font-weight: 700; font-size: 16px; overflow: elide; min-width: 0px; }
+            Text { text: root.m.artist; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; min-width: 0px; }
             HorizontalLayout {
                 spacing: 6px;
                 if root.m.playing: VerticalLayout { alignment: center; LiveDot { tone: T.accent; } }
-                Text { text: root.m.name; color: T.text3; font-family: T.font; font-size: 12px; overflow: elide; }
+                Text { text: root.m.name; color: T.text3; font-family: T.font; font-size: 12px; overflow: elide; min-width: 0px; }
             }
         }
         VerticalLayout {
@@ -656,7 +656,7 @@ export component NavCell inherits Rectangle {
                 Mdi { width: 19px; height: 19px; d: root.r.icon; tone: #FFFFFF; }
             }
         }
-        Text { text: root.r.label; color: T.text; font-family: T.font; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        Text { text: root.r.label; color: T.text; font-family: T.font; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0px; }
         if root.r.badge != "": VerticalLayout {
             alignment: center;
             Rectangle {
@@ -688,7 +688,7 @@ export component KVCell inherits Rectangle {
         padding-right: 18px;
         spacing: 12px;
         Text { text: root.k; color: T.text; font-family: T.font; font-size: 16px; vertical-alignment: center; min-width: 90px; }
-        vt := Text { text: root.v; color: T.text2; font-family: T.font; font-size: 16px; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; wrap: word-wrap; }
+        vt := Text { text: root.v; color: T.text2; font-family: T.font; font-size: 16px; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; wrap: char-wrap; min-width: 0px; }
     }
     if !root.last: Sep { y: parent.height - 1px; }
     ta := TouchArea { clicked => { root.clicked(); } }
@@ -708,8 +708,8 @@ export component SettingRow inherits Rectangle {
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
-            Text { text: root.k; color: T.text; font-family: T.font; font-size: 17px; overflow: elide; }
-            if root.sub != "": Text { text: root.sub; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; }
+            Text { text: root.k; color: T.text; font-family: T.font; font-size: 17px; overflow: elide; min-width: 0px; }
+            if root.sub != "": Text { text: root.sub; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; min-width: 0px; }
         }
         VerticalLayout { alignment: center; Switch { on <=> root.on; toggled(v) => { root.toggled(v); } } }
     }
@@ -757,8 +757,8 @@ export component LogCell inherits Rectangle {
             alignment: center;
             spacing: 1px;
             horizontal-stretch: 1;
-            Text { text: root.r.name; color: T.text; font-family: T.font; font-weight: 600; font-size: 15px; overflow: elide; }
-            Text { text: root.r.text; color: T.text2; font-family: T.font; font-size: 14px; wrap: word-wrap; }
+            Text { text: root.r.name; color: T.text; font-family: T.font; font-weight: 600; font-size: 15px; overflow: elide; min-width: 0px; }
+            if root.r.text != "": Text { text: root.r.text; color: T.text2; font-family: T.font; font-size: 14px; wrap: word-wrap; }
         }
         Text { text: root.r.when; color: T.text3; font-family: T.font; font-size: 13px; vertical-alignment: center; }
     }

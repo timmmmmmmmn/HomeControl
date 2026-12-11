@@ -374,10 +374,16 @@ impl App2 {
                     }
                 } else {
                     let h = hlock(&me.home);
-                    let mut rows: Vec<LogRow> = list
-                        .iter()
+                    // alleen echte toestandswissels (kenmerkwijzigingen geven dubbele regels)
+                    let mut changes: Vec<&Value> = vec![];
+                    for x in &list {
+                        if !st(x).is_empty() && changes.last().map_or(true, |p| st(p) != st(x)) {
+                            changes.push(x);
+                        }
+                    }
+                    let mut rows: Vec<LogRow> = changes
+                        .into_iter()
                         .rev()
-                        .filter(|x| !st(x).is_empty())
                         .take(12)
                         .filter_map(|x| view::log_row(&h, &json!({ "entity_id": id, "state": st(x), "when": t(x) })))
                         .collect();

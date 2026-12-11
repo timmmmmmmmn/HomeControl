@@ -52,6 +52,9 @@ component InputField inherits Rectangle {
     in property <InputType> type: secret ? InputType.password : InputType.text;
     callback accepted();
     callback edited(string);
+    public function blur() {
+        inp.clear-focus();
+    }
     forward-focus: inp;
     height: 52px;
     border-radius: 16px;
@@ -190,7 +193,7 @@ component BlockBar inherits Rectangle {
             font-size: 16px;
             vertical-alignment: center;
             horizontal-stretch: 1;
-            overflow: elide;
+            overflow: elide; min-width: 0px;
         }
         if root.b.kind == 3 || root.b.kind == 4: VerticalLayout {
             alignment: center;
@@ -395,8 +398,8 @@ component AreaSheet inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text { text: App.area-name; color: T.text; font-family: T.font; font-weight: 700; font-size: 28px; overflow: elide; }
-                        Text { text: App.area-sub; color: T.text2; font-family: T.font; font-size: 15px; overflow: elide; }
+                        Text { text: App.area-name; color: T.text; font-family: T.font; font-weight: 700; font-size: 28px; overflow: elide; min-width: 0px; }
+                        Text { text: App.area-sub; color: T.text2; font-family: T.font; font-size: 15px; overflow: elide; min-width: 0px; }
                     }
                     VerticalLayout {
                         alignment: center;
@@ -460,8 +463,8 @@ component MediaPanel inherits VerticalLayout {
     }
     VerticalLayout {
         spacing: 2px;
-        Text { text: root.m.title != "" ? root.m.title : root.m.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; horizontal-alignment: center; overflow: elide; }
-        Text { text: root.m.title != "" ? root.m.artist : root.m.state; color: T.text2; font-family: T.font; font-size: 16px; horizontal-alignment: center; overflow: elide; }
+        Text { text: root.m.title != "" ? root.m.title : root.m.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; horizontal-alignment: center; overflow: elide; min-width: 0px; }
+        Text { text: root.m.title != "" ? root.m.artist : root.m.state; color: T.text2; font-family: T.font; font-size: 16px; horizontal-alignment: center; overflow: elide; min-width: 0px; }
     }
     if root.m.dur != "": VerticalLayout {
         spacing: 4px;
@@ -690,7 +693,7 @@ component SubPage inherits Rectangle {
                         Text { text: n.text; color: T.text2; font-family: T.font; font-size: 15px; wrap: word-wrap; }
                         HorizontalLayout {
                             alignment: end;
-                            Chip { text: "Sluiten"; clicked => { App.dismiss-notice(n.id); } }
+                            Chip { text: "Sluiten"; idle: T.fill; clicked => { App.dismiss-notice(n.id); } }
                         }
                     }
                 }
@@ -748,7 +751,7 @@ component SubPage inherits Rectangle {
                                 font-size: 17px;
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;
-                                overflow: elide;
+                                overflow: elide; min-width: 0px;
                             }
                             Text { text: it.due; color: T.text3; font-family: T.font; font-size: 13px; vertical-alignment: center; }
                         }
@@ -797,12 +800,12 @@ component SubPage inherits Rectangle {
                                 VerticalLayout {
                                     alignment: center;
                                     horizontal-stretch: 1;
-                                    Text { text: t.id != "" ? t.name : "Tegel " + (i + 1); color: T.text; font-family: T.font; font-weight: 600; font-size: 16px; overflow: elide; }
-                                    Text { text: t.id != "" ? t.state : "Nog niets gekozen"; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; }
+                                    Text { text: t.id != "" ? t.name : "Tegel " + (i + 1); color: T.text; font-family: T.font; font-weight: 600; font-size: 16px; overflow: elide; min-width: 0px; }
+                                    Text { text: t.id != "" ? t.state : "Nog niets gekozen"; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; min-width: 0px; }
                                 }
                                 VerticalLayout {
                                     alignment: center;
-                                    Chip { text: t.id != "" ? "Wijzig" : "Kies"; clicked => { App.start-pick(2 + i); } }
+                                    Chip { text: t.id != "" ? "Wijzig" : "Kies"; idle: T.fill; clicked => { App.start-pick(2 + i); } }
                                 }
                                 if t.id != "": VerticalLayout {
                                     alignment: center;
@@ -837,11 +840,25 @@ component SearchScreen inherits Rectangle {
     in property <length> top;
     in property <length> bottom;
     property <int> t: App.tab;
+    property <bool> want-focus;
     changed t => {
         if (self.t == 6) {
+            self.want-focus = true;
+        } else {
+            fld.blur();
+        }
+    }
+    // pas focussen als het scherm zichtbaar is (anders krijgt het toetsenbord geen verbinding)
+    Timer {
+        interval: 250ms;
+        running: root.want-focus;
+        triggered => {
+            root.want-focus = false;
             fld.focus();
         }
     }
+    property <bool> d: App.detail-open;
+    changed d => { fld.blur(); }
     if App.pick-mode > 0: Text {
         x: 20px;
         y: root.top + 8px;
@@ -894,15 +911,28 @@ component SearchScreen inherits Rectangle {
 component Assist inherits Rectangle {
     in property <length> top;
     in property <length> bottom;
+    in property <length> kb;
+    property <length> low: root.kb > 0 ? root.kb + 12px : root.bottom;
     property <int> t: App.tab;
+    property <bool> want-focus;
     changed t => {
         if (self.t == 4) {
+            self.want-focus = true;
+        } else {
+            inp.blur();
+        }
+    }
+    Timer {
+        interval: 250ms;
+        running: root.want-focus;
+        triggered => {
+            root.want-focus = false;
             inp.focus();
         }
     }
     msgs := Flickable {
         y: root.top;
-        height: root.height - root.top - root.bottom - 70px;
+        height: root.height - root.top - root.low - 70px;
         content-height: ml.preferred-height;
         content-y: min(0px, self.height - self.content-height);
         ml := VerticalLayout {
@@ -980,7 +1010,7 @@ component Assist inherits Rectangle {
     }
     bar := Rectangle {
         x: 16px;
-        y: root.height - root.bottom - 62px;
+        y: root.height - root.low - 62px;
         width: root.width - 32px;
         height: 52px;
         HorizontalLayout {
@@ -1093,6 +1123,7 @@ component Settings inherits Scroller {
 
 component Login inherits Rectangle {
     in property <length> safe-top;
+    in property <length> kb;
     background: T.bg;
     Rectangle {
         x: -root.width * 0.5;
@@ -1103,7 +1134,7 @@ component Login inherits Rectangle {
     }
     TouchArea { }
     f := Flickable {
-        content-height: lay.preferred-height + 40px;
+        content-height: lay.preferred-height + root.safe-top + 80px + root.kb;
         lay := VerticalLayout {
             y: root.safe-top + 40px;
             width: f.width;
@@ -1387,11 +1418,11 @@ component CtlCell inherits Rectangle {
         padding-bottom: 12px;
         spacing: 10px;
         if root.c.kind == 0: HorizontalLayout {
-            Text { text: root.c.label; color: T.text; font-family: T.font; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: root.c.label; color: T.text; font-family: T.font; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0px; }
             Switch { on: root.c.value > 0.5; toggled(v) => { App.control(root.id, root.c.key, v ? "1" : "0"); } }
         }
         if root.c.kind != 0: HorizontalLayout {
-            Text { text: root.c.label; color: T.text; font-family: T.font; font-size: 17px; horizontal-stretch: 1; overflow: elide; }
+            Text { text: root.c.label; color: T.text; font-family: T.font; font-size: 17px; horizontal-stretch: 1; overflow: elide; min-width: 0px; }
             if root.c.kind == 1 || root.c.kind == 4: Text { text: root.c.text; color: T.text2; font-family: T.font; font-size: 17px; }
         }
         if root.c.kind == 1: Slider {
@@ -1407,7 +1438,7 @@ component CtlCell inherits Rectangle {
                 for o[i] in root.c.options: Chip {
                     text: o;
                     active: root.c.kind == 2 && i == root.c.sel;
-                    background: self.active ? T.accent : T.fill;
+                    idle: T.fill;
                     clicked => { App.control(root.id, root.c.key, i + ""); }
                 }
             }
@@ -1473,8 +1504,8 @@ component DetailSheet inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text { text: root.d.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; wrap: word-wrap; }
-                        Text { text: root.d.sub; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; }
+                        Text { text: root.d.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; wrap: word-wrap; min-width: 0px; }
+                        Text { text: root.d.sub; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; min-width: 0px; }
                     }
                     VerticalLayout { alignment: center; Star { on: root.d.fav; clicked => { App.toggle-fav(root.d.id); } } }
                     VerticalLayout {
@@ -1723,6 +1754,8 @@ export component AppWindow inherits Window {
     property <length> sab: root.safe-area-insets.bottom;
     property <length> top: root.sat + 62px;
     property <length> bottom: root.sab + 100px;
+    // hoogte van het schermtoetsenbord (0 als het dicht is)
+    property <length> kb: root.virtual-keyboard-size.height > 0 ? max(0px, root.height - root.virtual-keyboard-position.y) : 0px;
 
     // focus terug naar de hoofdlaag (anders werkt de terugknop niet meer na inloggen of sluiten)
     property <bool> li: App.logged-in;
@@ -1752,7 +1785,7 @@ export component AppWindow inherits Window {
             Rooms { top: root.top; bottom: root.bottom; opacity: App.tab == 1 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
             MediaScreen { top: root.top; bottom: root.bottom; opacity: App.tab == 2 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
             More { top: root.top; bottom: root.bottom; opacity: App.tab == 3 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
-            Assist { top: root.top; bottom: root.bottom; opacity: App.tab == 4 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            Assist { top: root.top; bottom: root.bottom; kb: root.kb; opacity: App.tab == 4 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
             Settings { top: root.top; bottom: root.bottom; opacity: App.tab == 5 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
             SearchScreen { top: root.top; bottom: root.bottom; opacity: App.tab == 6 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
             SubPage { top: root.top; bottom: root.bottom; opacity: App.tab == 7 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
@@ -1834,7 +1867,7 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     padding-left: 16px;
                     padding-right: 6px;
-                    Text { text: App.status-text; color: #FFFFFF; font-family: T.font; font-weight: 600; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    Text { text: App.status-text; color: #FFFFFF; font-family: T.font; font-weight: 600; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0px; }
                     Chip {
                         y: 4px;
                         height: 32px;
@@ -1859,12 +1892,13 @@ export component AppWindow inherits Window {
                 x: 16px;
                 width: parent.width - 32px;
                 y: parent.height - self.height - root.sab - 14px;
+                visible: root.kb == 0;
             }
             AreaSheet { safe-top: root.sat; safe-bottom: root.sab; }
             DetailSheet { safe-top: root.sat; safe-bottom: root.sab; }
         }
 
-        if !App.logged-in: Login { safe-top: root.sat; }
+        if !App.logged-in: Login { safe-top: root.sat; kb: root.kb; }
 
         Toast { top: root.sat + 6px; height: 0px; y: 0; }
     }

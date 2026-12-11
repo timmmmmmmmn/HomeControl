@@ -27,13 +27,20 @@ public class WidgetConfig extends Activity {
         super.onCreate(b);
         wid = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         setResult(RESULT_CANCELED, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid));
+        requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding((int) (16 * dp), (int) (40 * dp), (int) (16 * dp), (int) (16 * dp));
+        // rand-tot-rand (Android 15+): ruimte voor status- en navigatiebalk
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
+            v.setPadding((int) (16 * dp), bars.top + (int) (16 * dp), (int) (16 * dp), bars.bottom + (int) (12 * dp));
+            return insets;
+        });
         TextView title = new TextView(this);
         title.setText("Kies tot 6 apparaten");
-        title.setTextSize(22);
+        title.setTextSize(26);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setPadding(0, 0, 0, (int) (12 * dp));
         root.addView(title);
         list = new ListView(this);
