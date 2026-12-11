@@ -1769,12 +1769,25 @@ export component AppWindow inherits Window {
         }
     }
 
+    // het loslaten van een verwerkte terugtoets ook opeten, anders maakt Android er nóg een terug van
+    property <bool> back-down;
+
     fs := FocusScope {
         init => { self.focus(); }
-        key-pressed(e) => {
-            if (e.text == Key.Back || e.text == Key.Escape) {
-                App.back();
+        key-released(e) => {
+            if ((e.text == Key.Back || e.text == Key.Escape) && root.back-down) {
+                root.back-down = false;
                 return accept;
+            }
+            return reject;
+        }
+        key-pressed(e) => {
+            // Android-terug (ook de veeggebaar-callback van Slint) en Escape op desktop
+            if (e.text == Key.Back || e.text == Key.Escape) {
+                if (App.back()) {
+                    root.back-down = true;
+                    return accept;
+                }
             }
             return reject;
         }

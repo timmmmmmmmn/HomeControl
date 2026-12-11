@@ -62,10 +62,6 @@ public final class Bridge {
         });
     }
 
-    public static void toBackground(Activity a) {
-        a.runOnUiThread(() -> a.moveTaskToBack(true));
-    }
-
     public static void copy(Activity a, String text) {
         a.runOnUiThread(() -> {
             ClipboardManager cm = a.getSystemService(ClipboardManager.class);

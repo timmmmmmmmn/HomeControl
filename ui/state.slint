@@ -300,5 +300,6 @@ export global App {
     callback copy(string);
     callback install-update(string);
     callback reconnect();
-    callback back();
+    // true = er was iets te sluiten; false = Android mag de app sluiten
+    pure callback back() -> bool;
 }

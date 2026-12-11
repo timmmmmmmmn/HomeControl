@@ -24,7 +24,6 @@ public final class Native {
     public static native String[] widgetGet(String dir, int widgetId);
     public static native void widgetSet(String dir, int widgetId, String[] ids);
     public static native void lifecycle(boolean resumed);
-    public static native void back();
     /** Blokkeert: houdt het meldingenkanaal open. */
     public static native void push(String dir, PushService svc);
     public static native void pushStop();

@@ -28,6 +28,8 @@ pub struct Settings {
     pub favorites_set: bool,
     /// opbouw van het Thuis-scherm; leeg = standaard
     pub home: Vec<Block>,
+    /// server van de laatste keer inloggen (indeling hoort bij die server)
+    pub last_url: String,
 }
 
 /// Eén blok op het Thuis-scherm.
@@ -99,6 +101,7 @@ impl Default for Settings {
             media_player: String::new(),
             favorites_set: false,
             home: vec![],
+            last_url: String::new(),
         }
     }
 }

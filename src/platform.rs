@@ -98,10 +98,6 @@ pub fn haptic(kind: i32) {
     });
 }
 
-pub fn to_background() {
-    call_void("toBackground");
-}
-
 pub fn request_notifications() {
     call_void("requestNotifications");
 }
@@ -372,15 +368,6 @@ pub extern "system" fn Java_nl_tim_homecontrol_Native_widgetSet<'l>(mut env: JNI
 #[no_mangle]
 pub extern "system" fn Java_nl_tim_homecontrol_Native_lifecycle<'l>(_env: JNIEnv<'l>, _c: JClass<'l>, resumed: jni::sys::jboolean) {
     crate::lifecycle(resumed != 0);
-}
-
-#[no_mangle]
-pub extern "system" fn Java_nl_tim_homecontrol_Native_back<'l>(_env: JNIEnv<'l>, _c: JClass<'l>) {
-    let _ = slint::invoke_from_event_loop(|| {
-        if !crate::back() {
-            to_background();
-        }
-    });
 }
 
 #[no_mangle]

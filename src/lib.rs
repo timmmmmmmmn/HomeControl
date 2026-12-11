@@ -710,7 +710,18 @@ impl App2 {
                 self.set_login(1, &error, false);
             }
             Ok(auth::Step::Done(creds)) => {
-                self.store.update(|s| s.creds = Some(creds));
+                self.store.update(|s| {
+                    // andere server: eigen indeling, tegels en koppeling horen bij de oude
+                    if !s.last_url.is_empty() && s.last_url != creds.url {
+                        s.home.clear();
+                        s.favorites.clear();
+                        s.favorites_set = false;
+                        s.tiles = vec![String::new(); 5];
+                        s.mobile_app = None;
+                    }
+                    s.last_url = creds.url.clone();
+                    s.creds = Some(creds);
+                });
                 lock(&self.ctx).login = Login::default();
                 self.set_login(0, "", false);
                 self.conn.reconnect();
@@ -797,7 +808,9 @@ impl App2 {
             std::thread::spawn(move || auth::revoke(&c));
         }
         self.store.update(|s| {
-            s.creds = None;
+            if let Some(c) = s.creds.take() {
+                s.last_url = c.url;
+            }
         });
         platform::set_push(false);
         self.conn.disconnect();
@@ -1621,11 +1634,7 @@ pub fn run(dir: PathBuf) {
         dirty();
     });
     on!(me, on_check_update, || me.check_update(true));
-    a.on_back(|| {
-        if !back() {
-            platform::to_background();
-        }
-    });
+    a.on_back(back);
     on!(me, on_add_tile, |i| platform::add_tile(i));
     on!(me, on_clear_tile, |i| {
         me.store.update(|s| {

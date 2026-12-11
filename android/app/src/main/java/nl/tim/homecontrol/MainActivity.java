@@ -2,26 +2,15 @@ package nl.tim.homecontrol;
 
 import android.app.NativeActivity;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
-import android.window.OnBackInvokedDispatcher;
 
-/** NativeActivity met levenscyclus naar Rust, en verzoeken van widgets/meldingen om iets te openen. */
+/** NativeActivity met levenscyclus naar Rust, en verzoeken van widgets/meldingen om iets te openen.
+ *  Terug regelt Slint zelf (OnBackInvokedCallback → Key.Back → App.back). */
 public class MainActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Bridge.remember(getIntent());
-        // Android 13+: terug komt niet meer als toets binnen; Rust beslist (blad dicht, tabblad terug, of app naar achtergrond)
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, Native::back);
-        }
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        Native.back();
     }
 
     @Override
