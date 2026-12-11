@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home Control · Home Assistant, maar dan snel</title>
+<meta name="description" content="Home Control: een razendsnelle Android-app voor Home Assistant, geschreven in Rust. Zelf in te richten startscherm, snelle tegels, widgets, meldingen en Assist. Gratis.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Home Control">
+<meta property="og:description" content="Home Assistant op je telefoon, maar dan snel. Gratis Android-app in Rust.">
+<meta property="og:image" content="img/icon.png">
+<link rel="icon" href="favicon.png">
+<style>
+@font-face { font-family: "Instrument Sans"; src: url("fonts/InstrumentSans.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+:root {
+  --bg: #000; --cell: #1C1C1E; --text: #fff; --text2: #98989F; --sep: #2C2C2E;
+  --blue: #04B6FF; --violet: #7C4DFF; --amber: #FFB300; --orange: #FF6F22; --green: #30D158;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); color: var(--text); font-family: "Instrument Sans", -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+.wrap { width: min(1120px, 100% - 32px); margin: 0 auto; }
+
+.glow { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .5; pointer-events: none; }
+
+header { position: relative; padding: 28px 0 0; }
+nav { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+.brand img { width: 40px; height: 40px; border-radius: 11px; }
+.nav-dl { font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 999px; background: var(--cell); }
+
+.hero { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; padding: 64px 0 40px; }
+.hero h1 { font-size: clamp(44px, 6.4vw, 78px); line-height: 1.02; letter-spacing: -.02em; font-weight: 700; }
+.hero h1 span { background: linear-gradient(90deg, var(--blue), #8fe0ff 45%, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { color: var(--text2); font-size: 20px; line-height: 1.5; margin: 22px 0 34px; max-width: 540px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 16px 26px; border-radius: 999px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.btn:active { transform: scale(.96); }
+.btn.primary { background: var(--blue); color: #fff; }
+.btn.ghost { background: var(--cell); }
+.btn svg { width: 20px; height: 20px; }
+.meta { color: var(--text2); font-size: 15px; margin-top: 16px; }
+
+.phones { position: relative; height: 640px; }
+.phone { position: absolute; width: 290px; border-radius: 44px; padding: 10px; background: linear-gradient(160deg, #2a2a2e, #0c0c0e); box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.08); }
+.phone img { display: block; width: 100%; border-radius: 34px; }
+.phone.a { left: 6%; top: 0; z-index: 2; transform: rotate(-4deg); }
+.phone.b { left: 46%; top: 60px; transform: rotate(5deg); }
+
+section { position: relative; padding: 90px 0; }
+h2 { font-size: clamp(34px, 4.4vw, 52px); letter-spacing: -.015em; line-height: 1.05; }
+.lead { color: var(--text2); font-size: 19px; line-height: 1.5; margin-top: 14px; max-width: 640px; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+.card { position: relative; overflow: hidden; background: var(--cell); border-radius: 26px; padding: 26px; min-height: 190px; }
+.card h3 { font-size: 21px; margin: 14px 0 8px; }
+.card p { color: var(--text2); font-size: 16px; line-height: 1.5; }
+.card .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+.card .ic svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card::before { content: ""; position: absolute; inset: 0; background: var(--g, none); opacity: .6; pointer-events: none; }
+.card > * { position: relative; }
+
+.shots { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 44px 16px 10px; margin: 0 -16px; scrollbar-width: none; }
+.shots::-webkit-scrollbar { display: none; }
+.shot { flex: 0 0 240px; scroll-snap-align: center; }
+.shot img { width: 100%; border-radius: 30px; box-shadow: 0 24px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+.shot span { display: block; text-align: center; color: var(--text2); margin-top: 14px; font-size: 15px; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; margin-top: 10px; }
+.split .phone { position: relative; transform: rotate(-3deg); margin: 0 auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.chip { padding: 10px 16px; border-radius: 999px; background: var(--cell); font-size: 15px; font-weight: 600; }
+.chip.on { background: var(--blue); }
+
+/* snelmenu + widget, nagebouwd in HTML */
+.home-screen { position: relative; border-radius: 36px; padding: 26px 22px 30px; overflow: hidden;
+  background: radial-gradient(120% 90% at 10% 0%, #0b3a55 0%, transparent 60%), radial-gradient(100% 80% at 95% 100%, #2a1650 0%, transparent 60%), #07080a; }
+.qs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qt { display: flex; align-items: center; gap: 12px; padding: 16px 16px; border-radius: 26px; background: #2c2c30; }
+.qt.on { background: #d6e4ff; color: #0b1a33; }
+.qt svg { width: 24px; height: 24px; flex: none; }
+.qt b { display: block; font-size: 15px; }
+.qt small { display: block; font-size: 13px; opacity: .75; margin-top: 1px; }
+.wdg { margin-top: 18px; border-radius: 28px; padding: 8px; background: rgba(28,28,30,.92); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wc { border-radius: 20px; background: #2c2c2e; padding: 12px; }
+.wc i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.08); }
+.wc i svg { width: 20px; height: 20px; }
+.wc b { display: block; font-size: 13px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc small { color: var(--text2); font-size: 12px; }
+
+.speed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+.stat { background: var(--cell); border-radius: 26px; padding: 26px; }
+.stat b { font-size: 44px; letter-spacing: -.02em; background: linear-gradient(90deg, #fff, var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stat p { color: var(--text2); margin-top: 6px; line-height: 1.5; }
+
+.download { text-align: center; overflow: hidden; border-radius: 40px; margin: 40px auto 0; padding: 80px 24px;
+  background: radial-gradient(60% 90% at 0% 0%, rgba(4,182,255,.5), transparent 70%), radial-gradient(60% 90% at 100% 0%, rgba(124,77,255,.5), transparent 70%),
+              radial-gradient(50% 70% at 50% 120%, rgba(4,182,255,.35), transparent 70%), #0b0b0d; }
+.download img { width: 120px; height: 120px; border-radius: 30px; }
+.download h2 { margin-top: 18px; }
+.download .lead { margin: 14px auto 32px; }
+.download .cta { justify-content: center; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 46px auto 0; max-width: 860px; text-align: left; }
+.step { background: rgba(255,255,255,.06); border-radius: 22px; padding: 20px; }
+.step b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #000; font-size: 15px; margin-bottom: 12px; }
+.step p { color: var(--text2); font-size: 15px; line-height: 1.5; }
+code { font-family: ui-monospace, Menlo, monospace; background: rgba(255,255,255,.1); padding: 2px 7px; border-radius: 7px; color: #fff; }
+
+footer { color: var(--text2); font-size: 14px; padding: 50px 0 60px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+footer a { color: var(--text); }
+
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 880px) {
+  .hero { grid-template-columns: 1fr; padding-top: 40px; }
+  .phones { height: 500px; }
+  .phone { width: 220px; }
+  .phone.a { left: 0; } .phone.b { left: auto; right: 0; }
+  .grid, .split, .steps, .speed { grid-template-columns: 1fr; }
+  .split .phone { width: 260px; }
+  section { padding: 64px 0; }
+}
+@media (max-width: 420px) {
+  .phone { width: 190px; }
+  .phones { height: 430px; }
+  .wdg { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="glow" style="width:520px;height:520px;left:-160px;top:-180px;background:var(--blue)"></div>
+  <div class="glow" style="width:520px;height:520px;right:-180px;top:40px;background:var(--violet)"></div>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#"><img src="img/icon.png" alt="">Home Control</a>
+      <a class="nav-dl" href="#download">Downloaden</a>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>Home Assistant,<br><span>maar dan snel.</span></h1>
+        <p>Een echte Android-app voor je slimme huis, geschreven in Rust. Geen webview, geen gewacht: tik, en de lamp gaat aan. Met een startscherm dat je helemaal zelf indeelt.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/timmmmmmmmn/HomeControl/releases/latest/download/HomeControl.apk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
+            Download voor Android
+          </a>
+          <a class="btn ghost" href="#app">Bekijk de app</a>
+        </div>
+        <div class="meta">Gratis · open source · praat alleen met jouw eigen Home Assistant</div>
+      </div>
+      <div class="phones">
+        <div class="phone a"><img src="img/home.jpg" alt="Home Control: Thuis"></div>
+        <div class="phone b"><img src="img/lamp-donker.jpg" alt="Home Control: lamp bedienen"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="app">
+  <div class="wrap">
+    <h2 class="reveal">Alles van je huis.<br>Zonder gedoe.</h2>
+    <p class="lead reveal">Lampen, klimaat, muziek, scènes en sensoren. Elk apparaat krijgt een eigen, overzichtelijk bedieningsscherm.</p>
+    <div class="grid">
+      <div class="card reveal" style="--g: radial-gradient(120% 90% at 0% 0%, rgba(255,179,0,.4), transparent 60%)">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg></div>
+        <h3>Lampen</h3><p>Grote helderheidsschuif, kleurtemperatuur, kleur en effecten. Of alles in een kamer in één keer uit.</p>
+      </div>
+      <div class="card reveal" style="--g: radial-gradient(120% 90% at 100% 0%, rgba(4,182,255,.45), transparent 60%)">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg></div>
+        <h3>Klimaat en airco</h3><p>Doeltemperatuur met één tik, en modus, ventilator, lamellen en voorinstellingen erbij.</p>
+      </div>
+      <div class="card reveal" style="--g: radial-gradient(120% 90% at 0% 100%, rgba(124,77,255,.45), transparent 60%)">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg></div>
+        <h3>Media</h3><p>Hoes, voortgang, volume en bron kiezen. Spotify naar de keuken? Eén tik.</p>
+      </div>
+      <div class="card reveal" style="--g: radial-gradient(120% 90% at 100% 100%, rgba(48,209,88,.35), transparent 60%)">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H9l-4 3.5v-3.5H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></div>
+        <h3>Assist</h3><p>Typ wat je wilt, net als tegen je spraakassistent: "welke lampen staan aan?"</p>
+      </div>
+      <div class="card reveal" style="--g: radial-gradient(120% 90% at 0% 0%, rgba(255,111,34,.4), transparent 60%)">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></div>
+        <h3>Meldingen</h3><p>Koppel je telefoon en ontvang meldingen van je automatiseringen, met knoppen. Zonder Google-push.</p>
+      </div>
+      <div class="card reveal" style="--g: radial-gradient(120% 90% at 100% 0%, rgba(4,182,255,.35), transparent 60%)">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 4h18M3 10h18M3 16h12"/></svg></div>
+        <h3>En de rest</h3><p>Ruimtes per verdieping, logboek, geschiedenis met grafiek, lijstjes, updates, energie en zoeken.</p>
+      </div>
+    </div>
+
+    <div class="shots reveal">
+      <div class="shot"><img src="img/home.jpg" alt="" loading="lazy"><span>Thuis</span></div>
+      <div class="shot"><img src="img/ruimtes.jpg" alt="" loading="lazy"><span>Ruimtes</span></div>
+      <div class="shot"><img src="img/media.jpg" alt="" loading="lazy"><span>Media</span></div>
+      <div class="shot"><img src="img/lamp.jpg" alt="" loading="lazy"><span>Lamp</span></div>
+      <div class="shot"><img src="img/airco.jpg" alt="" loading="lazy"><span>Airco</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="glow" style="width:480px;height:480px;right:-200px;top:80px;background:var(--blue)"></div>
+  <div class="wrap split">
+    <div class="reveal">
+      <h2>Jouw startscherm.<br>Jouw regels.</h2>
+      <p class="lead">Zet erop wat jij belangrijk vindt, in de volgorde die jij wilt. Maak groepen met je eigen naam en apparaten, en kies per groep hoe ze eruitzien.</p>
+      <div class="chips">
+        <span class="chip on">Tegels</span><span class="chip">Klein</span><span class="chip">Groot</span><span class="chip">Lijst</span>
+      </div>
+      <div class="chips" style="margin-top:12px">
+        <span class="chip">Begroeting</span><span class="chip">Nu speelt</span><span class="chip">Scènes</span><span class="chip">Eigen groepen</span><span class="chip">Nu aan</span><span class="chip">Ruimtes</span>
+      </div>
+    </div>
+    <div class="phone reveal"><img src="img/bewerken.jpg" alt="Startscherm aanpassen" loading="lazy"></div>
+  </div>
+</section>
+
+<section>
+  <div class="glow" style="width:480px;height:480px;left:-200px;top:120px;background:var(--violet)"></div>
+  <div class="wrap split">
+    <div class="home-screen reveal">
+      <div class="qs">
+        <div class="qt on"><svg viewBox="0 0 24 24" fill="#0b1a33"><path d="M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z"/></svg><div><b>Woonkamer</b><small>78%</small></div></div>
+        <div class="qt on"><svg viewBox="0 0 24 24" fill="#0b1a33"><path d="M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.4V5.17L14.71,3.46L13.29,2.04L12,3.33L10.71,2.04L9.29,3.46L11,5.17V7.4L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.6V18.83L9.29,20.54L10.71,21.96L12,20.67L13.29,21.96L14.71,20.54L13,18.83V16.6L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z"/></svg><div><b>Airco</b><small>Koelt · 19,5°</small></div></div>
+        <div class="qt"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z"/></svg><div><b>Slaapkamer</b><small>Uit</small></div></div>
+        <div class="qt"><svg viewBox="0 0 24 24" fill="#fff"><path d="M18,9H16V7H18M18,13H16V11H18M18,17H16V15H18M8,9H6V7H8M8,13H6V11H8M8,17H6V15H8M18,3V5H16V3H8V5H6V3H4V21H6V19H8V21H16V19H18V21H20V3H18Z"/></svg><div><b>Filmavond</b><small>Scène</small></div></div>
+      </div>
+      <div class="wdg">
+        <div class="wc"><i style="background:rgba(255,179,0,.25)"><svg viewBox="0 0 24 24" fill="#FFB300"><path d="M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z"/></svg></i><b>Keuken</b><small>71%</small></div>
+        <div class="wc"><i style="background:rgba(255,111,34,.25)"><svg viewBox="0 0 24 24" fill="#FF6F22"><path d="M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2Z"/></svg></i><b>Thermostaat</b><small>21°</small></div>
+        <div class="wc"><i style="background:rgba(67,97,238,.3)"><svg viewBox="0 0 24 24" fill="#7C8CFF"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg></i><b>Speaker</b><small>Speelt</small></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <h2>Bedienen zonder<br>de app te openen.</h2>
+      <p class="lead">Vijf snelle tegels voor je snelmenu en een widget voor je startscherm. Lampen, airco of een scène: veeg omlaag en tik. Ze werken ook als de app dicht is.</p>
+      <div class="chips"><span class="chip">5 snelle tegels</span><span class="chip">Widget met 6 apparaten</span><span class="chip">Licht en donker</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="reveal">Licht of donker.</h2>
+    <p class="lead reveal">Volgt je telefoon, of kies zelf. Lampen die aan staan gloeien in hun eigen kleur.</p>
+    <div class="shots reveal">
+      <div class="shot"><img src="img/home-donker.jpg" alt="" loading="lazy"><span>Thuis</span></div>
+      <div class="shot"><img src="img/ruimtes-donker.jpg" alt="" loading="lazy"><span>Ruimtes</span></div>
+      <div class="shot"><img src="img/media-donker.jpg" alt="" loading="lazy"><span>Media</span></div>
+      <div class="shot"><img src="img/lamp-donker.jpg" alt="" loading="lazy"><span>Lamp</span></div>
+      <div class="shot"><img src="img/airco-donker.jpg" alt="" loading="lazy"><span>Airco</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="reveal">Gebouwd om snel te zijn.</h2>
+    <p class="lead reveal">Home Control is van begin tot eind in Rust geschreven, met een eigen grafische laag. Er draait geen website in een app.</p>
+    <div class="speed">
+      <div class="stat reveal"><b>Rust</b><p>Geen webview en geen JavaScript. De interface tekent direct op de GPU.</p></div>
+      <div class="stat reveal"><b>Live</b><p>Eén websocket naar je Home Assistant. Elke wijziging staat meteen op je scherm.</p></div>
+      <div class="stat reveal"><b>Privé</b><p>Geen account, geen cloud, geen tracking. De app praat alleen met jouw eigen server.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="download reveal">
+      <img src="img/icon.png" alt="">
+      <h2>Download Home Control</h2>
+      <p class="lead">Voor Android 9 en nieuwer. Updates komen automatisch binnen via de app.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/timmmmmmmmn/HomeControl/releases/latest/download/HomeControl.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
+          Download APK
+        </a>
+        <a class="btn ghost" href="https://github.com/timmmmmmmmn/HomeControl">Broncode op GitHub</a>
+      </div>
+      <div class="steps">
+        <div class="step"><b>1</b><p>Tik op Download APK en open het bestand. Sta installeren toe als Android erom vraagt.</p></div>
+        <div class="step"><b>2</b><p>Vul het adres van je Home Assistant in en log in met je gewone account.</p></div>
+        <div class="step"><b>3</b><p>Geen Home Assistant? Vul <code>demo</code> in als adres en probeer het demohuis.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>Home Control · gemaakt door <a href="https://timvanbergen.nl">Tim van Bergen</a></span>
+    <span>Geen officiële app van Home Assistant. Iconen: Material Design Icons.</span>
+  </footer>
+</div>
+
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Website homecontrol.timvanbergen.nl (Cloudflare Worker met statische bestanden)
+name = "homecontrol"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./site"
+
+[[routes]]
+pattern = "homecontrol.timvanbergen.nl"
+custom_domain = true
