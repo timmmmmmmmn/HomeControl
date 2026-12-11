@@ -51,7 +51,6 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           ./android/build.sh
         env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
           HOMECONTROL_KEYSTORE: ${{ runner.temp }}/homecontrol-release.jks
           HOMECONTROL_KEYSTORE_PASSWORD: ${{ secrets.HOMECONTROL_KEYSTORE_PASSWORD }}
           HOMECONTROL_KEY_ALIAS: ${{ secrets.HOMECONTROL_KEY_ALIAS }}

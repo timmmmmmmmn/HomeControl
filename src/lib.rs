@@ -1,6 +1,7 @@
 slint::include_modules!();
 
 pub mod auth;
+pub mod demo;
 pub mod fmt;
 pub mod ha;
 pub mod icons;
@@ -726,6 +727,10 @@ impl App2 {
         let a = ui.global::<App>();
         let step = a.get_login_step();
         let me = self.clone();
+        if step == 0 && a.get_url().trim().eq_ignore_ascii_case("demo") {
+            self.apply_step(Ok(auth::Step::Done(auth::Creds { url: demo::URL.into(), access: "demo".into(), refresh: String::new(), expires: 0 })));
+            return;
+        }
         if step == 0 {
             let url = auth::normalize(&a.get_url());
             if url.len() < 10 {

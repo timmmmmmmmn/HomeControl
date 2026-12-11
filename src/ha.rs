@@ -309,6 +309,12 @@ fn run(home: Shared, creds: impl CredStore, rx: Receiver<Cmd>, changed: Arc<dyn 
             paused = true;
             continue;
         };
+        if crate::demo::is_demo(&c.url) {
+            if demo_loop(&home, &rx, &changed) {
+                return;
+            }
+            continue;
+        }
         set_status(&home, &changed, Status::Connecting, "");
         match auth::fresh(&c) {
             Ok(Some(n)) => {
@@ -371,6 +377,38 @@ fn run(home: Shared, creds: impl CredStore, rx: Receiver<Cmd>, changed: Arc<dyn 
                     return;
                 }
             }
+        }
+    }
+}
+
+/// Demohuis: geen server, servicecalls lokaal. true = stoppen.
+fn demo_loop(home: &Shared, rx: &Receiver<Cmd>, changed: &Arc<dyn Fn() + Send + Sync>) -> bool {
+    {
+        let mut h = lock(home);
+        if !h.loaded {
+            crate::demo::populate(&mut h);
+        }
+        h.status = Status::Connected;
+        h.rev += 1;
+    }
+    changed();
+    loop {
+        match rx.recv() {
+            Ok(Cmd::Send(m, r)) => {
+                let v = crate::demo::handle(&mut lock(home), &m);
+                if let Some(r) = r {
+                    r(Ok(v));
+                }
+                changed();
+            }
+            Ok(Cmd::Subscribe(_, _, back)) => {
+                if let Some(b) = back {
+                    let _ = b.send(0);
+                }
+            }
+            Ok(Cmd::Reconnect) | Ok(Cmd::Unsubscribe(_)) => {}
+            Ok(Cmd::Disconnect) => return false,
+            Err(_) => return true,
         }
     }
 }
