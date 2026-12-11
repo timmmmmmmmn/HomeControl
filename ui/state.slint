@@ -1,0 +1,304 @@
+// Alle gegevens en acties tussen Rust en de interface.
+
+export struct Tile {
+    id: string,
+    name: string,
+    state: string,
+    icon: string,
+    on: bool,
+    col: color,
+    avail: bool,
+    kind: int,      // 0 aan/uit, 1 uitvoeren, 2 alleen info
+    pct: float,     // helderheid 0..1, -1 = geen
+    area: string,
+}
+
+export struct Section { title: string, right: string, tiles: [Tile] }
+
+export struct AreaCard {
+    id: string,
+    name: string,
+    icon: string,
+    sub: string,
+    temp: string,
+    lights: int,
+    has-lights: bool,
+    col: color,
+    active: bool,
+}
+
+export struct FloorRow { name: string, icon: string, areas: [AreaCard] }
+
+export struct Person { id: string, name: string, state: string, home: bool, pic: image, has-pic: bool, initials: string }
+
+export struct Media {
+    id: string,
+    name: string,
+    state: string,
+    title: string,
+    artist: string,
+    art: image,
+    has-art: bool,
+    playing: bool,
+    on: bool,
+    avail: bool,
+    vol: float,
+    has-vol: bool,
+    muted: bool,
+    source: string,
+    sources: [string],
+    source-idx: int,
+    g1: color,
+    g2: color,
+    can-prev: bool,
+    can-next: bool,
+    can-power: bool,
+    progress: float,
+    pos: string,
+    dur: string,
+    icon: string,
+    shuffle: bool,
+    repeat: int,
+    can-shuffle: bool,
+}
+
+// Algemene bediening in het detailblad
+export struct Ctl {
+    kind: int,        // 0 schakelaar, 1 schuif, 2 keuzes, 3 knoppen, 4 plus/min, 5 tekst
+    key: string,
+    label: string,
+    value: float,
+    min: float,
+    max: float,
+    step: float,
+    text: string,
+    options: [string],
+    sel: int,
+    unit: string,
+}
+
+export struct KV { k: string, v: string }
+
+export struct LogRow { id: string, icon: string, name: string, text: string, when: string, col: color, head: string }
+
+export struct Detail {
+    id: string,
+    domain: string,
+    name: string,
+    sub: string,
+    state: string,
+    icon: string,
+    on: bool,
+    col: color,
+    avail: bool,
+    fav: bool,
+    kind: int,
+    // lamp
+    bri: float,
+    has-bri: bool,
+    ct: float,
+    has-ct: bool,
+    has-color: bool,
+    hue: float,
+    // klimaat
+    cur-temp: string,
+    target: float,
+    target-text: string,
+    has-target: bool,
+    tstep: float,
+    action: string,
+    // afdekking
+    pos: float,
+    has-pos: bool,
+    // grafiek
+    graph: string,
+    graph-fill: string,
+    graph-min: string,
+    graph-max: string,
+    graph-state: string,
+    has-graph: bool,
+    timeline: [LogRow],
+    // camera / plaatje
+    pic: image,
+    has-pic: bool,
+    big: string,
+    big-unit: string,
+    // update
+    can-install: bool,
+    notes: string,
+}
+
+export struct Block {
+    idx: int,
+    kind: int,        // 0 begroeting 1 nu speelt 2 scènes 3 groep 4 nu aan 5 ruimtes
+    title: string,
+    style: int,       // 0 tegels 1 klein 2 groot 3 lijst
+    hidden: bool,
+    tiles: [Tile],
+    areas: [AreaCard],
+}
+
+export struct Msg { me: bool, text: string }
+
+export struct NavRow { key: string, icon: string, label: string, badge: string, col: color }
+
+export struct TodoItem { uid: string, text: string, done: bool, due: string }
+
+export struct Field { name: string, label: string, secret: bool, value: string }
+
+export global App {
+    in-out property <int> tab: 0;     // 0 thuis 1 ruimtes 2 media 3 meer 4 assist 5 instellingen 6 zoeken 7 subpagina
+    in-out property <string> page;    // subpagina onder "Meer"
+    in property <string> page-title;
+    in property <bool> logged-in;
+    in property <int> status;         // 0 idle 1 verbinden 2 verbonden 3 offline 4 auth
+    in property <string> status-text;
+    in property <bool> loaded;
+
+    // thuis
+    in property <string> greeting;
+    in property <string> hero-sub;
+    in property <string> hero-icon;
+    in property <color> hero-g1: #04B6FF;
+    in property <color> hero-g2: #7C4DFF;
+    in property <int> lights-on;
+    in property <[Person]> people;
+    in property <[Block]> blocks;
+    in property <bool> has-media;
+    in property <Media> now-playing;
+    in-out property <bool> editing;
+
+    // ruimtes
+    in property <[FloorRow]> floors;
+    in-out property <bool> area-open;
+    in property <string> area-name;
+    in property <string> area-icon;
+    in property <string> area-sub;
+    in property <bool> area-has-lights;
+    in property <bool> area-lights-on;
+    in property <[Section]> area-sections;
+
+    // media
+    in property <[Media]> players;
+    in-out property <int> player-idx;
+
+    // detail
+    in-out property <bool> detail-open;
+    in property <Detail> detail;
+    in property <[Ctl]> controls;
+    in property <[KV]> attributes;
+    in property <Media> detail-media;
+
+    // zoeken / kiezen
+    in-out property <string> search;
+    in property <[Tile]> results;
+    in-out property <int> pick-mode;   // 0 openen, 1 favoriet, 2.. tegel
+    in property <string> pick-title;
+
+    // meer
+    in property <[NavRow]> more;
+    in property <[LogRow]> log;
+    in property <string> log-state;
+    in property <[Tile]> list-tiles;
+    in-out property <int> list-filter;
+    in property <[string]> list-filters;
+    in property <[TodoItem]> todo;
+    in property <[string]> todo-lists;
+    in-out property <int> todo-idx;
+    in property <[LogRow]> notices;
+
+    // assist
+    in property <[Msg]> chat;
+    in-out property <string> ask;
+    in property <bool> thinking;
+    in property <[string]> suggestions;
+
+    // inloggen
+    in-out property <string> url;
+    in property <[Field]> fields;
+    in property <int> login-step;     // 0 adres 1 formulier 2 token
+    in property <string> login-error;
+    in property <bool> busy;
+    in-out property <string> token;
+
+    // instellingen
+    in property <string> server;
+    in property <string> user;
+    in property <string> version;
+    in property <string> update-state;
+    in-out property <bool> auto-update;
+    in-out property <bool> haptics;
+    in-out property <bool> show-hidden;
+    in-out property <bool> mobile;
+    in-out property <bool> push;
+    in property <string> mobile-name;
+    in property <[Tile]> tiles;
+    in property <string> ha-version;
+
+    // toast
+    in property <string> toast;
+    in property <int> toast-seq;
+
+    callback tap(string);                 // icoon: aan/uit of uitvoeren
+    callback open(string);                // detail
+    callback open-area(string);
+    callback area-all(bool);
+    callback toggle-fav(string);
+    callback block-move(int, int);
+    callback block-hide(int);
+    callback block-style(int, int);
+    callback block-remove(int);
+    callback block-add(int);
+    callback block-rename(int, string);
+    callback tile-move(int, string, int);
+    callback tile-remove(int, string);
+    callback all-off();
+    callback refresh();
+
+    callback set-bri(string, float, bool);    // id, 0..1, definitief
+    callback set-ct(string, float);
+    callback set-hue(string, float);
+    callback set-color(string, int);
+    callback set-target(string, float);
+    callback set-pos(string, float);
+    callback control(string, string, string); // id, sleutel, waarde
+    callback cover(string, string);
+
+    callback media(string, string);           // id, actie
+    callback media-vol(string, float);
+    callback media-source(string, int);
+    callback pick-player(int);
+
+    callback query-changed();
+    callback pick(string);
+    callback start-pick(int);
+
+    callback open-page(string);
+    callback list-filter-changed();
+    callback todo-check(string, bool);
+    callback todo-add(string);
+    callback todo-pick(int);
+    callback todo-clear();
+    callback dismiss-notice(string);
+
+    callback send-ask();
+    callback suggestion(string);
+
+    callback login-next();
+    callback login-token();
+    callback login-field(int, string);
+    callback login-back();
+    callback logout();
+
+    callback theme-changed(int);
+    callback setting(string, bool);
+    callback check-update();
+    callback add-tile(int);
+    callback clear-tile(int);
+    callback pin-widget();
+    callback open-url(string);
+    callback copy(string);
+    callback install-update(string);
+    callback reconnect();
+    callback back();
+}

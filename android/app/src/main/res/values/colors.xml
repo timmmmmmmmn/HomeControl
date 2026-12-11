@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg">#F2F2F7</color>
+    <color name="ic_launcher_background">#04B6FF</color>
+    <color name="w_bg">#F2FFFFFF</color>
+    <color name="w_cell">#FFF2F2F7</color>
+    <color name="w_text">#FF000000</color>
+    <color name="w_text2">#FF6C6C70</color>
+</resources>

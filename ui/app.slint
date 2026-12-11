@@ -1,0 +1,1871 @@
+import { T, Icon, Mdi, LiveDot, Switch, Segmented, Star, LiquidGlass, Slider, Chip } from "theme.slint";
+import { App, Tile, Section, Block, AreaCard, FloorRow, Person, Media, Ctl, KV, LogRow, Detail, Msg, NavRow, TodoItem, Field } from "state.slint";
+import { Group, Header, Sep, RoundButton, IconBubble, TileCard, TileGrid, TileRow, AreaTile, AreaGrid, Avatar, PersonChip, MediaButton, Icons, MiniPlayer, NavCell, KVCell, SettingRow, LinkRow, LogCell } from "parts.slint";
+
+export { App, T }
+
+component Scroller inherits Flickable {
+    in property <length> top;
+    in property <length> bottom;
+}
+
+component Empty inherits VerticalLayout {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> text;
+    padding-top: 70px;
+    spacing: 10px;
+    alignment: start;
+    HorizontalLayout {
+        alignment: center;
+        Mdi { width: 56px; height: 56px; d: root.icon; tone: T.fill; }
+    }
+    Text { text: root.title; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; horizontal-alignment: center; }
+    Text { text: root.text; color: T.text2; font-family: T.font; font-size: 16px; horizontal-alignment: center; wrap: word-wrap; }
+}
+
+component PillButton inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: T.accent;
+    in property <bool> enabled: true;
+    in property <string> icon;
+    callback clicked();
+    height: 50px;
+    border-radius: 25px;
+    background: !root.enabled ? T.fill : ta.pressed ? root.tone.darker(0.2) : root.tone;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        if root.icon != "": VerticalLayout { alignment: center; Mdi { width: 20px; height: 20px; d: root.icon; tone: #FFFFFF; } }
+        Text { text: root.text; color: root.enabled ? #FFFFFF : T.text3; font-family: T.font; font-weight: 600; font-size: 17px; vertical-alignment: center; }
+    }
+    transform-scale-x: ta.pressed ? 97% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: 300ms; easing: spring(0.4); }
+    ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+
+component InputField inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text;
+    in property <bool> secret;
+    in property <InputType> type: secret ? InputType.password : InputType.text;
+    callback accepted();
+    callback edited(string);
+    forward-focus: inp;
+    height: 52px;
+    border-radius: 16px;
+    background: T.cell;
+    border-width: inp.has-focus ? 1.5px : 0px;
+    border-color: T.accent;
+    inp := TextInput {
+        x: 16px;
+        width: parent.width - 32px;
+        text <=> root.text;
+        color: T.text;
+        font-family: T.font;
+        font-size: 17px;
+        vertical-alignment: center;
+        single-line: true;
+        input-type: root.type;
+        accepted => { root.accepted(); }
+        edited => { root.edited(self.text); }
+    }
+    if root.text == "": Text {
+        x: 16px;
+        text: root.placeholder;
+        color: T.text3;
+        font-family: T.font;
+        font-size: 17px;
+        vertical-alignment: center;
+    }
+}
+
+// ───────────── Thuis ─────────────
+
+component Hero inherits Rectangle {
+    background: T.cell;
+    border-radius: 26px;
+    clip: true;
+    height: col.preferred-height;
+    Rectangle {
+        x: -parent.width * 0.45;
+        y: -parent.height * 0.9;
+        width: parent.width * 1.2;
+        height: self.width;
+        background: @radial-gradient(circle, App.hero-g1.with-alpha(0.55) 0%, App.hero-g1.with-alpha(0.15) 40%, transparent 70%);
+    }
+    Rectangle {
+        x: parent.width * 0.3;
+        y: -parent.height * 0.2;
+        width: parent.width * 1.2;
+        height: self.width;
+        background: @radial-gradient(circle, App.hero-g2.with-alpha(0.45) 0%, App.hero-g2.with-alpha(0.12) 40%, transparent 70%);
+    }
+    Mdi {
+        x: parent.width - 150px;
+        y: -26px;
+        width: 210px;
+        height: 210px;
+        d: App.hero-icon;
+        tone: T.text.with-alpha(0.07);
+    }
+    col := VerticalLayout {
+        padding: 22px;
+        padding-top: 24px;
+        spacing: 6px;
+        Text {
+            text: App.greeting;
+            color: T.text;
+            font-family: T.font;
+            font-weight: 700;
+            font-size: 32px;
+            wrap: word-wrap;
+        }
+        Text {
+            text: App.hero-sub;
+            color: T.text2;
+            font-family: T.font;
+            font-size: 17px;
+            wrap: word-wrap;
+        }
+        if App.lights-on > 0: HorizontalLayout {
+            padding-top: 6px;
+            alignment: start;
+            Chip {
+                text: App.lights-on == 1 ? "1 lamp uit" : "Alle " + App.lights-on + " lampen uit";
+                icon: "M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z";
+                clicked => { App.all-off(); }
+            }
+        }
+    }
+}
+
+component EditButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> mdi;
+    in property <color> tone: T.text;
+    in property <brush> bg: T.cell;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: ta.pressed ? T.cell-pressed : root.bg;
+    if !root.mdi: Icon { width: 16px; height: 16px; commands: root.icon; tone: root.tone; stroke-width: 2.4px; }
+    if root.mdi: Mdi { width: 19px; height: 19px; d: root.icon; tone: root.tone; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component BlockBar inherits Rectangle {
+    in property <Block> b;
+    property <[string]> styles: ["Tegels", "Klein", "Groot", "Lijst"];
+    height: 52px;
+    border-radius: 18px;
+    background: T.accent.with-alpha(0.12);
+    border-width: 1px;
+    border-color: T.accent.with-alpha(0.35);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 8px;
+        spacing: 6px;
+        if root.b.kind == 3: Rectangle {
+            horizontal-stretch: 1;
+            ti := TextInput {
+                text: root.b.title;
+                color: T.text;
+                font-family: T.font;
+                font-weight: 700;
+                font-size: 16px;
+                vertical-alignment: center;
+                single-line: true;
+                accepted => { App.block-rename(root.b.idx, self.text); }
+                edited => { App.block-rename(root.b.idx, self.text); }
+            }
+        }
+        if root.b.kind != 3: Text {
+            text: root.b.title + (root.b.hidden ? " (verborgen)" : "");
+            color: root.b.hidden ? T.text2 : T.text;
+            font-family: T.font;
+            font-weight: 700;
+            font-size: 16px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.b.kind == 3 || root.b.kind == 4: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 36px;
+                width: st.preferred-width + 24px;
+                border-radius: 18px;
+                background: sa.pressed ? T.cell-pressed : T.cell;
+                st := Text { text: root.styles[root.b.style]; color: T.text; font-family: T.font; font-weight: 600; font-size: 14px; }
+                sa := TouchArea { clicked => { App.block-style(root.b.idx, mod(root.b.style + 1, 4)); } }
+            }
+        }
+        VerticalLayout { alignment: center; EditButton { icon: "M6 15l6-6 6 6"; clicked => { App.block-move(root.b.idx, -1); } } }
+        VerticalLayout { alignment: center; EditButton { icon: "M6 9l6 6 6-6"; clicked => { App.block-move(root.b.idx, 1); } } }
+        VerticalLayout {
+            alignment: center;
+            EditButton {
+                icon: root.b.hidden ? "M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A9.7 9.7 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.5M6.2 6.2C4 7.6 2.6 9.8 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.6 4.8-1.4" : "M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
+                clicked => { App.block-hide(root.b.idx); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            EditButton { mdi: true; icon: "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"; tone: #FFFFFF; bg: T.red; clicked => { App.block-remove(root.b.idx); } }
+        }
+    }
+}
+
+component BlockView inherits VerticalLayout {
+    in property <Block> b;
+    property <bool> ed: App.editing;
+    if root.ed: Rectangle { height: 18px; }
+    if root.ed: BlockBar { b: root.b; }
+    if root.ed: Rectangle { height: 8px; }
+    VerticalLayout {
+        opacity: root.b.hidden ? 0.4 : 1;
+        if root.b.kind == 0: VerticalLayout {
+            padding-top: root.ed ? 0px : 16px;
+            Hero { }
+        }
+        if root.b.kind == 1 && App.has-media: VerticalLayout {
+            padding-top: root.ed ? 0px : 14px;
+            MiniPlayer { m: App.now-playing; }
+        }
+        if root.b.kind == 1 && !App.has-media && root.ed: Text { text: "Verschijnt zodra er iets speelt"; color: T.text2; font-family: T.font; font-size: 14px; height: 30px; }
+        if root.b.kind == 2 && root.b.tiles.length > 0: VerticalLayout {
+            if !root.ed: Header { text: root.b.title; }
+            Flickable {
+                height: 44px;
+                content-width: chips.preferred-width;
+                chips := HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for t in root.b.tiles: Chip { text: t.name; icon: t.icon; clicked => { App.tap(t.id); } }
+                }
+            }
+        }
+        if root.b.kind == 3 || (root.b.kind == 4 && (root.b.tiles.length > 0 || root.ed)): VerticalLayout {
+            if !root.ed: Header { text: root.b.title; right: root.b.kind == 4 ? root.b.tiles.length + "" : ""; }
+            TileGrid { tiles: root.b.tiles; style: root.b.style; editing: root.ed && root.b.kind == 3; block: root.b.idx; }
+            if root.b.kind == 4 && root.b.tiles.length == 0: Text { text: "Toont wat er nu aan staat"; color: T.text2; font-family: T.font; font-size: 14px; height: 30px; }
+            if root.ed && root.b.kind == 3: HorizontalLayout {
+                padding-top: 10px;
+                alignment: start;
+                Chip {
+                    text: "Apparaat toevoegen";
+                    icon: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z";
+                    active: true;
+                    clicked => { App.start-pick(100 + root.b.idx); }
+                }
+            }
+            if !root.ed && root.b.kind == 3 && root.b.tiles.length == 0: Text {
+                text: "Nog leeg. Tik onderaan op ‘Startscherm aanpassen’.";
+                color: T.text2;
+                font-family: T.font;
+                font-size: 14px;
+                height: 30px;
+            }
+        }
+        if root.b.kind == 5: VerticalLayout {
+            if !root.ed: Header { text: root.b.title; }
+            AreaGrid { areas: root.b.areas; }
+        }
+    }
+}
+
+component Home inherits Scroller {
+    content-height: lay.preferred-height + self.top + self.bottom;
+    lay := VerticalLayout {
+        y: root.top;
+        height: self.preferred-height;
+        width: root.width;
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: App.editing ? 0px : 0px;
+
+        if App.editing: Text {
+            text: "Startscherm aanpassen";
+            color: T.text;
+            font-family: T.font;
+            font-weight: 700;
+            font-size: 26px;
+            height: 50px;
+            vertical-alignment: bottom;
+        }
+        if App.editing: Text {
+            text: "Verplaats, verberg of verwijder blokken. Groepen kun je een naam geven en vullen met je eigen apparaten.";
+            color: T.text2;
+            font-family: T.font;
+            font-size: 15px;
+            wrap: word-wrap;
+        }
+
+        for b in App.blocks: BlockView { b: b; }
+
+        if App.editing: VerticalLayout {
+            Header { text: "Blok toevoegen"; }
+            Flickable {
+                height: 44px;
+                content-width: add.preferred-width;
+                add := HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for k[i] in [
+                        { kind: 3, label: "Nieuwe groep" },
+                        { kind: 2, label: "Scènes" },
+                        { kind: 4, label: "Nu aan" },
+                        { kind: 5, label: "Ruimtes" },
+                        { kind: 1, label: "Nu speelt" },
+                        { kind: 0, label: "Begroeting" },
+                    ]: Chip { text: k.label; icon: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"; clicked => { App.block-add(k.kind); } }
+                }
+            }
+            Rectangle { height: 20px; }
+            PillButton { text: "Klaar"; clicked => { App.editing = false; } }
+        }
+        if !App.editing: HorizontalLayout {
+            padding-top: 22px;
+            alignment: center;
+            Chip {
+                text: "Startscherm aanpassen";
+                icon: "M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z";
+                clicked => { App.editing = true; }
+            }
+        }
+    }
+}
+
+// ───────────── Ruimtes ─────────────
+
+component Rooms inherits Scroller {
+    content-height: lay.preferred-height + self.top + self.bottom;
+    lay := VerticalLayout {
+        y: root.top;
+        height: self.preferred-height;
+        width: root.width;
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 0px;
+        if !App.loaded: Empty { icon: "M12,4V2A10,10 0 0,0 2,12H4A8,8 0 0,1 12,4Z"; title: "Laden…"; text: "Even geduld"; }
+        for f in App.floors: VerticalLayout {
+            Header { text: f.name; right: f.areas.length == 1 ? "1 ruimte" : f.areas.length + " ruimtes"; }
+            AreaGrid { areas: f.areas; }
+        }
+    }
+}
+
+component AreaSheet inherits Rectangle {
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    property <bool> open: App.area-open;
+    Rectangle {
+        background: root.open ? rgba(0, 0, 0, 0.5) : transparent;
+        animate background { duration: 240ms; }
+        TouchArea { enabled: root.open; clicked => { App.area-open = false; } }
+    }
+    pane := Rectangle {
+        height: root.height - root.safe-top - 10px;
+        y: root.open ? root.height - self.height : root.height + 30px;
+        animate y { duration: 460ms; easing: spring(0.1); }
+        background: T.bg;
+        border-top-left-radius: 30px;
+        border-top-right-radius: 30px;
+        clip: true;
+        TouchArea { }
+        f := Flickable {
+            content-height: col.preferred-height + root.safe-bottom + 30px;
+            col := VerticalLayout {
+                y: 0;
+                width: f.width;
+                height: self.preferred-height;
+                padding-left: 16px;
+                padding-right: 16px;
+                Rectangle {
+                    height: 30px;
+                    Rectangle { y: 8px; width: 36px; height: 5px; border-radius: 2.5px; background: T.text3; }
+                }
+                HorizontalLayout {
+                    padding-left: 4px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; IconBubble { size: 48px; icon: App.area-icon; on: App.area-lights-on; tint: T.orange; } }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text { text: App.area-name; color: T.text; font-family: T.font; font-weight: 700; font-size: 28px; overflow: elide; }
+                        Text { text: App.area-sub; color: T.text2; font-family: T.font; font-size: 15px; overflow: elide; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 16px;
+                            background: T.fill;
+                            Icon { width: 13px; height: 13px; commands: "M6 6l12 12M18 6L6 18"; tone: T.text2; stroke-width: 2.6px; }
+                            TouchArea { clicked => { App.area-open = false; } }
+                        }
+                    }
+                }
+                if App.area-has-lights: HorizontalLayout {
+                    padding-top: 16px;
+                    spacing: 10px;
+                    PillButton {
+                        horizontal-stretch: 1;
+                        text: "Lampen aan";
+                        tone: T.orange;
+                        icon: "M12,6A6,6 0 0,1 18,12C18,14.22 16.79,16.16 15,17.2V19A1,1 0 0,1 14,20H10A1,1 0 0,1 9,19V17.2C7.21,16.16 6,14.22 6,12A6,6 0 0,1 12,6M14,21V22A1,1 0 0,1 13,23H11A1,1 0 0,1 10,22V21H14M20,11H23V13H20V11M1,11H4V13H1V11M13,1V4H11V1H13M4.92,3.5L7.05,5.64L5.63,7.05L3.5,4.93L4.92,3.5M16.95,5.63L19.07,3.5L20.5,4.93L18.37,7.05L16.95,5.63Z";
+                        clicked => { App.area-all(true); }
+                    }
+                    PillButton {
+                        horizontal-stretch: 1;
+                        text: "Lampen uit";
+                        tone: #636366;
+                        icon: "M12,2C9.76,2 7.78,3.05 6.5,4.68L16.31,14.53C17.94,13.25 19,11.25 19,9A7,7 0 0,0 12,2M3.28,4L2,5.27L5.04,8.3C5,8.53 5,8.76 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H14.73L18.73,22L20,20.72L3.28,4M9,20V21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9Z";
+                        clicked => { App.area-all(false); }
+                    }
+                }
+                for s in App.area-sections: VerticalLayout {
+                    Header { text: s.title; right: s.right; }
+                    TileGrid { tiles: s.tiles; }
+                }
+            }
+        }
+    }
+}
+
+// ───────────── Media ─────────────
+
+component MediaPanel inherits VerticalLayout {
+    in property <Media> m;
+    in property <length> art: 300px;
+    spacing: 14px;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: root.art;
+            height: root.art;
+            border-radius: 24px;
+            background: T.fill;
+            clip: true;
+            drop-shadow-color: rgba(0, 0, 0, 0.35);
+            drop-shadow-blur: 30px;
+            drop-shadow-offset-y: 12px;
+            if root.m.has-art: Image { source: root.m.art; width: parent.width; height: parent.height; image-fit: cover; }
+            if !root.m.has-art: Mdi { width: parent.width * 0.32; height: self.width; d: root.m.icon; tone: T.text3; }
+        }
+    }
+    VerticalLayout {
+        spacing: 2px;
+        Text { text: root.m.title != "" ? root.m.title : root.m.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; horizontal-alignment: center; overflow: elide; }
+        Text { text: root.m.title != "" ? root.m.artist : root.m.state; color: T.text2; font-family: T.font; font-size: 16px; horizontal-alignment: center; overflow: elide; }
+    }
+    if root.m.dur != "": VerticalLayout {
+        spacing: 4px;
+        Rectangle {
+            height: 5px;
+            border-radius: 2.5px;
+            background: T.text.with-alpha(0.15);
+            Rectangle {
+                x: 0;
+                width: parent.width * root.m.progress;
+                border-radius: 2.5px;
+                background: T.text;
+                animate width { duration: 1000ms; easing: linear; }
+            }
+        }
+        HorizontalLayout {
+            Text { text: root.m.pos; color: T.text2; font-family: T.font; font-size: 12px; horizontal-stretch: 1; }
+            Text { text: root.m.dur; color: T.text2; font-family: T.font; font-size: 12px; }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-between;
+        MediaButton {
+            icon: Icons.shuffle;
+            size: 44px;
+            tone: root.m.shuffle ? T.accent : T.text2;
+            enabled: root.m.can-shuffle;
+            clicked => { App.media(root.m.id, "shuffle"); }
+        }
+        MediaButton { icon: Icons.prev; size: 54px; enabled: root.m.can-prev; clicked => { App.media(root.m.id, "previous"); } }
+        Rectangle {
+            width: 76px;
+            height: 76px;
+            border-radius: 38px;
+            background: pa.pressed ? T.text.darker(0.2) : T.text;
+            Mdi { width: 38px; height: 38px; d: root.m.playing ? Icons.pause : Icons.play; tone: T.bg; }
+            transform-scale-x: pa.pressed ? 90% : 100%;
+            transform-scale-y: self.transform-scale-x;
+            animate transform-scale-x { duration: 380ms; easing: spring(0.45); }
+            pa := TouchArea { clicked => { App.media(root.m.id, "play_pause"); } }
+        }
+        MediaButton { icon: Icons.next; size: 54px; enabled: root.m.can-next; clicked => { App.media(root.m.id, "next"); } }
+        MediaButton {
+            icon: root.m.repeat == 2 ? Icons.repeat-one : Icons.repeat;
+            size: 44px;
+            tone: root.m.repeat > 0 ? T.accent : T.text2;
+            enabled: root.m.can-shuffle;
+            clicked => { App.media(root.m.id, "repeat"); }
+        }
+    }
+    if root.m.has-vol: HorizontalLayout {
+        spacing: 10px;
+        MediaButton { icon: root.m.muted ? Icons.mute : Icons.volume; size: 40px; tone: T.text2; clicked => { App.media(root.m.id, "mute"); } }
+        VerticalLayout {
+            alignment: center;
+            Slider {
+                height: 36px;
+                value: root.m.vol;
+                tone: T.text;
+                track: T.text.with-alpha(0.12);
+                released(v) => { App.media-vol(root.m.id, v); }
+            }
+        }
+        if root.m.can-power: MediaButton { icon: Icons.power; size: 40px; tone: root.m.on ? T.text2 : T.green; clicked => { App.media(root.m.id, "power"); } }
+    }
+    if root.m.sources.length > 1: VerticalLayout {
+        spacing: 8px;
+        Text { text: "Afspelen op"; color: T.text2; font-family: T.font; font-weight: 600; font-size: 14px; }
+        Flickable {
+            height: 40px;
+            content-width: src.preferred-width;
+            src := HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                for s[i] in root.m.sources: Chip { text: s; active: i == root.m.source-idx; clicked => { App.media-source(root.m.id, i); } }
+            }
+        }
+    }
+}
+
+component MediaScreen inherits Rectangle {
+    in property <length> top;
+    in property <length> bottom;
+    property <Media> m: App.players.length > 0 ? App.players[min(App.player-idx, App.players.length - 1)] : App.now-playing;
+    Rectangle {
+        x: -root.width * 0.4;
+        y: root.top - root.width * 0.5;
+        width: root.width * 1.4;
+        height: self.width;
+        background: @radial-gradient(circle, root.m.g1.with-alpha(T.dark ? 0.6 : 0.4) 0%, root.m.g1.with-alpha(0.12) 45%, transparent 70%);
+        animate background { duration: 600ms; }
+    }
+    Rectangle {
+        x: root.width * 0.2;
+        y: root.top + root.width * 0.2;
+        width: root.width * 1.2;
+        height: self.width;
+        background: @radial-gradient(circle, root.m.g2.with-alpha(T.dark ? 0.45 : 0.3) 0%, transparent 65%);
+        animate background { duration: 600ms; }
+    }
+    f := Flickable {
+        x: 0;
+        y: 0;
+        content-height: lay.preferred-height + root.top + root.bottom;
+        lay := VerticalLayout {
+            y: root.top;
+            width: f.width;
+            height: self.preferred-height;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 10px;
+            spacing: 14px;
+            if App.players.length == 0: Empty { icon: Icons.music; title: "Niets aan het spelen"; text: "Mediaspelers die aan staan verschijnen hier."; }
+            if App.players.length > 1: Flickable {
+                height: 40px;
+                content-width: pl.preferred-width;
+                pl := HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for p[i] in App.players: Chip {
+                        text: p.name;
+                        icon: p.playing ? Icons.music : "";
+                        active: i == App.player-idx;
+                        tone: T.text.with-alpha(0.85);
+                        clicked => { App.player-idx = i; App.pick-player(i); }
+                    }
+                }
+            }
+            if App.players.length > 0: MediaPanel { m: root.m; art: min(root.width - 40px, 340px); }
+        }
+    }
+}
+
+// ───────────── Meer ─────────────
+
+component More inherits Scroller {
+    content-height: lay.preferred-height + self.top + self.bottom;
+    lay := VerticalLayout {
+        y: root.top;
+        height: self.preferred-height;
+        width: root.width;
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 16px;
+        Group {
+            height: c1.preferred-height;
+            c1 := VerticalLayout {
+                for r[i] in App.more: NavCell { r: r; last: i == App.more.length - 1; }
+            }
+        }
+    }
+}
+
+component SubPage inherits Rectangle {
+    in property <length> top;
+    in property <length> bottom;
+    property <bool> has-filters: App.list-filters.length > 1 && (App.page == "automations" || App.page == "entities" || App.page == "people" || App.page == "updates");
+    property <bool> is-todo: App.page == "todo";
+    property <bool> is-log: App.page == "logbook";
+    property <bool> is-notices: App.page == "notices";
+    property <bool> is-widgets: App.page == "widgets";
+    seg := Rectangle {
+        x: 16px;
+        y: root.top + 12px;
+        width: root.width - 32px;
+        height: root.has-filters ? 34px : 0px;
+        visible: root.has-filters;
+        Segmented {
+            width: parent.width;
+            items: App.list-filters;
+            current <=> App.list-filter;
+            picked => { App.list-filter-changed(); }
+        }
+    }
+    list := Flickable {
+        y: seg.y + seg.height + (root.has-filters ? 4px : 0px);
+        height: root.height - self.y;
+        content-height: lay.preferred-height + root.bottom;
+        lay := VerticalLayout {
+            y: 0;
+            width: list.width;
+            height: self.preferred-height;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 8px;
+
+            // logboek
+            if root.is-log && App.log.length == 0: Empty { icon: "M3,4H7V8H3V4M9,5V7H21V5H9M3,10H7V14H3V10M9,11V13H21V11H9M3,16H7V20H3V16M9,17V19H21V17H9"; title: App.log-state; text: ""; }
+            if root.is-log: VerticalLayout { for r[i] in App.log: VerticalLayout {
+                if r.head != "": Header { text: r.head; }
+                Rectangle {
+                    background: T.cell;
+                    height: lc.preferred-height;
+                    border-top-left-radius: i == 0 || r.head != "" ? 22px : 0px;
+                    border-top-right-radius: self.border-top-left-radius;
+                    border-bottom-left-radius: i == App.log.length - 1 || App.log[i + 1].head != "" ? 22px : 0px;
+                    border-bottom-right-radius: self.border-bottom-left-radius;
+                    clip: true;
+                    lc := LogCell { r: r; last: i == App.log.length - 1 || App.log[i + 1].head != ""; }
+                }
+            } }
+
+            // lijsten van entiteiten
+            if !root.is-log && !root.is-todo && !root.is-notices && !root.is-widgets && App.list-tiles.length == 0: Empty { icon: "M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"; title: "Niets gevonden"; text: ""; }
+            if !root.is-log && !root.is-todo && !root.is-notices && !root.is-widgets && App.list-tiles.length > 0: Rectangle { height: 8px; }
+            if !root.is-log && !root.is-todo && !root.is-notices && !root.is-widgets && App.list-tiles.length > 0: Group {
+                height: lt.preferred-height;
+                lt := VerticalLayout {
+                    for t[i] in App.list-tiles: TileRow { t: t; last: i == App.list-tiles.length - 1; clicked => { App.open(t.id); } }
+                }
+            }
+
+            // meldingen van HA
+            if root.is-notices && App.notices.length == 0: Empty { icon: "M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21"; title: "Geen meldingen"; text: "Meldingen van Home Assistant komen hier."; }
+            if root.is-notices: VerticalLayout { for n in App.notices: VerticalLayout {
+                padding-bottom: 10px;
+                Group {
+                    height: nc.preferred-height;
+                    nc := VerticalLayout {
+                        padding: 18px;
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: n.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 17px; wrap: word-wrap; horizontal-stretch: 1; }
+                            Text { text: n.when; color: T.text3; font-family: T.font; font-size: 13px; }
+                        }
+                        Text { text: n.text; color: T.text2; font-family: T.font; font-size: 15px; wrap: word-wrap; }
+                        HorizontalLayout {
+                            alignment: end;
+                            Chip { text: "Sluiten"; clicked => { App.dismiss-notice(n.id); } }
+                        }
+                    }
+                }
+            } }
+
+            // to-do
+            if root.is-todo && App.todo-lists.length > 1: Flickable {
+                height: 46px;
+                content-width: tl.preferred-width;
+                tl := HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    padding-top: 4px;
+                    for l[i] in App.todo-lists: Chip { text: l; active: i == App.todo-idx; clicked => { App.todo-idx = i; App.todo-pick(i); } }
+                }
+            }
+            if root.is-todo: VerticalLayout {
+                padding-top: 10px;
+                padding-bottom: 12px;
+                InputField {
+                    placeholder: "Nieuw item";
+                    accepted => {
+                        if (self.text != "") {
+                            App.todo-add(self.text);
+                            self.text = "";
+                        }
+                    }
+                }
+            }
+            if root.is-todo && App.todo.length > 0: Group {
+                height: td.preferred-height;
+                td := VerticalLayout {
+                    for it[i] in App.todo: Rectangle {
+                        height: 54px;
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            spacing: 14px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 26px;
+                                    height: 26px;
+                                    border-radius: 13px;
+                                    border-width: it.done ? 0px : 2px;
+                                    border-color: T.text3;
+                                    background: it.done ? T.accent : transparent;
+                                    if it.done: Icon { width: 14px; height: 14px; commands: "M5 12.5l4.5 4.5L19 7.5"; tone: #FFFFFF; stroke-width: 3px; }
+                                }
+                            }
+                            Text {
+                                text: it.text;
+                                color: it.done ? T.text3 : T.text;
+                                font-family: T.font;
+                                font-size: 17px;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            Text { text: it.due; color: T.text3; font-family: T.font; font-size: 13px; vertical-alignment: center; }
+                        }
+                        if i < App.todo.length - 1: Sep { y: parent.height - 1px; inset: 56px; }
+                        TouchArea { clicked => { App.todo-check(it.uid, !it.done); } }
+                    }
+                }
+            }
+            if root.is-todo: HorizontalLayout {
+                padding-top: 12px;
+                alignment: start;
+                Chip { text: "Afgevinkte wissen"; clicked => { App.todo-clear(); } }
+            }
+
+            // widgets en tegels
+            if root.is-widgets: VerticalLayout {
+                Header { text: "Snelle tegels"; }
+                Text {
+                    text: "Kies per tegel een lamp, schakelaar, airco of scène. Daarna voeg je hem toe aan het snelmenu (veeg twee keer omlaag, potlood).";
+                    color: T.text2;
+                    font-family: T.font;
+                    font-size: 15px;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 12px; }
+                Group {
+                    height: tg.preferred-height;
+                    tg := VerticalLayout {
+                        for t[i] in App.tiles: Rectangle {
+                            height: 64px;
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 10px;
+                                spacing: 12px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 38px;
+                                        height: 38px;
+                                        border-radius: 19px;
+                                        background: t.id != "" ? T.accent.with-alpha(0.18) : T.fill;
+                                        if t.id != "": Mdi { width: 21px; height: 21px; d: t.icon; tone: T.accent; }
+                                        if t.id == "": Text { text: (i + 1) + ""; color: T.text2; font-family: T.font; font-weight: 700; font-size: 16px; }
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+                                    Text { text: t.id != "" ? t.name : "Tegel " + (i + 1); color: T.text; font-family: T.font; font-weight: 600; font-size: 16px; overflow: elide; }
+                                    Text { text: t.id != "" ? t.state : "Nog niets gekozen"; color: T.text2; font-family: T.font; font-size: 13px; overflow: elide; }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Chip { text: t.id != "" ? "Wijzig" : "Kies"; clicked => { App.start-pick(2 + i); } }
+                                }
+                                if t.id != "": VerticalLayout {
+                                    alignment: center;
+                                    Chip { text: "Toevoegen"; active: true; clicked => { App.add-tile(i); } }
+                                }
+                            }
+                            if i < App.tiles.length - 1: Sep { y: parent.height - 1px; inset: 64px; }
+                        }
+                    }
+                }
+                Header { text: "Widgets"; }
+                Text {
+                    text: "Houd je startscherm ingedrukt → Widgets → Home Control. Je kiest dan zelf welke apparaten erop komen. Tik op een rondje om aan/uit te zetten, op de naam om de app te openen.";
+                    color: T.text2;
+                    font-family: T.font;
+                    font-size: 15px;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 14px;
+                    alignment: start;
+                    Chip { text: "Widget op startscherm zetten"; active: true; clicked => { App.pin-widget(); } }
+                }
+            }
+        }
+    }
+}
+
+// ───────────── Zoeken / kiezen ─────────────
+
+component SearchScreen inherits Rectangle {
+    in property <length> top;
+    in property <length> bottom;
+    property <int> t: App.tab;
+    changed t => {
+        if (self.t == 6) {
+            fld.focus();
+        }
+    }
+    if App.pick-mode > 0: Text {
+        x: 20px;
+        y: root.top + 8px;
+        text: App.pick-title;
+        color: T.text2;
+        font-family: T.font;
+        font-size: 15px;
+    }
+    fld := InputField {
+        x: 16px;
+        y: root.top + (App.pick-mode > 0 ? 34px : 12px);
+        width: parent.width - 32px;
+        height: 46px;
+        border-radius: 23px;
+        placeholder: "Zoek apparaten, lampen, sensoren…";
+        text <=> App.search;
+        edited => { App.query-changed(); }
+    }
+    list := Flickable {
+        y: fld.y + fld.height + 12px;
+        height: root.height - self.y;
+        content-height: rl.preferred-height + root.bottom;
+        rl := VerticalLayout {
+            y: 0;
+            width: list.width;
+            height: self.preferred-height;
+            padding-left: 16px;
+            padding-right: 16px;
+            if App.results.length > 0: Group {
+                height: gl.preferred-height;
+                gl := VerticalLayout {
+                    for t[i] in App.results: TileRow { t: t; last: i == App.results.length - 1; clicked => { App.pick(t.id); } }
+                }
+            }
+            if App.results.length == 0 && App.search != "": Text {
+                text: "Niets gevonden voor “" + App.search + "”";
+                color: T.text2;
+                font-family: T.font;
+                font-size: 16px;
+                horizontal-alignment: center;
+                height: 120px;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// ───────────── Assist ─────────────
+
+component Assist inherits Rectangle {
+    in property <length> top;
+    in property <length> bottom;
+    property <int> t: App.tab;
+    changed t => {
+        if (self.t == 4) {
+            inp.focus();
+        }
+    }
+    msgs := Flickable {
+        y: root.top;
+        height: root.height - root.top - root.bottom - 70px;
+        content-height: ml.preferred-height;
+        content-y: min(0px, self.height - self.content-height);
+        ml := VerticalLayout {
+            y: 0;
+            width: msgs.width;
+            height: self.preferred-height;
+            padding: 16px;
+            spacing: 10px;
+            if App.chat.length == 0: VerticalLayout {
+                padding-top: 40px;
+                spacing: 10px;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 74px;
+                        height: 74px;
+                        border-radius: 37px;
+                        background: @linear-gradient(135deg, T.accent 0%, #7C4DFF 100%);
+                        Mdi { width: 38px; height: 38px; d: "M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10,4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z"; tone: #FFFFFF; }
+                    }
+                }
+                Text { text: "Wat kan ik doen?"; color: T.text; font-family: T.font; font-weight: 700; font-size: 24px; horizontal-alignment: center; }
+                Text { text: "Vraag het aan Home Assistant, net als tegen je spraakassistent."; color: T.text2; font-family: T.font; font-size: 16px; horizontal-alignment: center; wrap: word-wrap; }
+                VerticalLayout {
+                    padding-top: 14px;
+                    spacing: 8px;
+                    for s in App.suggestions: HorizontalLayout {
+                        alignment: center;
+                        Chip { text: s; clicked => { App.suggestion(s); } }
+                    }
+                }
+            }
+            for m in App.chat: HorizontalLayout {
+                alignment: m.me ? end : start;
+                Rectangle {
+                    width: min(msgs.width * 0.8, bt.preferred-width + 32px);
+                    height: bt.preferred-height + 22px;
+                    border-radius: 20px;
+                    background: m.me ? T.accent : T.cell;
+                    bt := Text {
+                        x: 16px;
+                        width: parent.width - 32px;
+                        text: m.text;
+                        color: m.me ? #FFFFFF : T.text;
+                        font-family: T.font;
+                        font-size: 16px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if App.thinking: HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 64px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: T.cell;
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        for i in 3: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                background: T.text2;
+                                opacity: 0.3 + 0.7 * abs(sin(animation-tick() / 1.2s * 360deg + i * 60deg));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    bar := Rectangle {
+        x: 16px;
+        y: root.height - root.bottom - 62px;
+        width: root.width - 32px;
+        height: 52px;
+        HorizontalLayout {
+            spacing: 8px;
+            inp := InputField {
+                height: 52px;
+                border-radius: 26px;
+                placeholder: "Zet de lamp in de woonkamer aan";
+                text <=> App.ask;
+                accepted => { App.send-ask(); }
+            }
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 26px;
+                background: App.ask != "" ? T.accent : T.fill;
+                Icon { width: 22px; height: 22px; commands: "M5 12h13M13 6l6 6-6 6"; tone: App.ask != "" ? #FFFFFF : T.text3; stroke-width: 2.4px; }
+                TouchArea { clicked => { App.send-ask(); } }
+            }
+        }
+    }
+}
+
+// ───────────── Instellingen ─────────────
+
+component Settings inherits Scroller {
+    content-height: lay.preferred-height + self.top + self.bottom;
+    lay := VerticalLayout {
+        y: root.top;
+        height: self.preferred-height;
+        width: root.width;
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 4px;
+
+        Header { text: "Account"; }
+        Group {
+            height: c0.preferred-height;
+            c0 := VerticalLayout {
+                KVCell { k: "Server"; v: App.server; }
+                KVCell { k: "Gebruiker"; v: App.user; }
+                KVCell { k: "Verbinding"; v: App.status-text; }
+                KVCell { k: "Home Assistant"; v: App.ha-version; }
+                LinkRow { k: "Opnieuw verbinden"; clicked => { App.reconnect(); } }
+                LinkRow { k: "Uitloggen"; tone: T.red; last: true; clicked => { App.logout(); } }
+            }
+        }
+
+        Header { text: "Weergave"; }
+        Group {
+            height: c1.preferred-height;
+            c1 := VerticalLayout {
+                VerticalLayout {
+                    padding: 16px;
+                    padding-left: 18px;
+                    spacing: 10px;
+                    Text { text: "Thema"; color: T.text; font-family: T.font; font-size: 17px; }
+                    Segmented {
+                        items: ["Systeem", "Licht", "Donker"];
+                        current: T.mode;
+                        picked(i) => { App.theme-changed(i); }
+                    }
+                }
+                Sep { }
+                SettingRow { k: "Trillen bij tikken"; on <=> App.haptics; toggled(v) => { App.setting("haptics", v); } }
+                SettingRow { k: "Verborgen entiteiten tonen"; sub: "Ook diagnose- en configuratie-entiteiten"; on <=> App.show-hidden; last: true; toggled(v) => { App.setting("hidden", v); } }
+            }
+        }
+
+        Header { text: "Deze telefoon in Home Assistant"; }
+        Group {
+            height: c2.preferred-height;
+            c2 := VerticalLayout {
+                SettingRow {
+                    k: "Telefoon koppelen";
+                    sub: App.mobile ? App.mobile-name : "Voor meldingen en sensoren";
+                    on <=> App.mobile;
+                    toggled(v) => { App.setting("mobile", v); }
+                }
+                SettingRow {
+                    k: "Meldingen ontvangen";
+                    sub: "Via notify.mobile_app, zonder Google";
+                    on <=> App.push;
+                    last: true;
+                    toggled(v) => { App.setting("push", v); }
+                }
+            }
+        }
+
+        Header { text: "Snelmenu en startscherm"; }
+        Group {
+            height: 56px;
+            NavCell { r: { key: "widgets", icon: "M3,11H11V3H3M3,21H11V13H3M13,21H21V13H13M13,3V11H21V3", label: "Tegels en widgets", badge: "", col: T.accent }; last: true; }
+        }
+
+        Header { text: "App"; }
+        Group {
+            height: c3.preferred-height;
+            c3 := VerticalLayout {
+                SettingRow { k: "Automatisch updaten"; on <=> App.auto-update; toggled(v) => { App.setting("update", v); } }
+                LinkRow { k: "Zoek naar updates"; right: App.update-state; clicked => { App.check-update(); } }
+                KVCell { k: "Versie"; v: App.version; }
+                LinkRow { k: "Broncode"; right: "GitHub"; last: true; clicked => { App.open-url("https://github.com/timmmmmmmmn/HomeControl"); } }
+            }
+        }
+    }
+}
+
+// ───────────── Inloggen ─────────────
+
+component Login inherits Rectangle {
+    in property <length> safe-top;
+    background: T.bg;
+    Rectangle {
+        x: -root.width * 0.5;
+        y: -root.width * 0.6;
+        width: root.width * 1.6;
+        height: self.width;
+        background: @radial-gradient(circle, T.accent.with-alpha(0.45) 0%, T.accent.with-alpha(0.1) 40%, transparent 70%);
+    }
+    TouchArea { }
+    f := Flickable {
+        content-height: lay.preferred-height + 40px;
+        lay := VerticalLayout {
+            y: root.safe-top + 40px;
+            width: f.width;
+            height: self.preferred-height;
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 14px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 96px;
+                    height: 96px;
+                    border-radius: 26px;
+                    clip: true;
+                    Image { source: @image-url("logo.png"); width: 96px; height: 96px; }
+                }
+            }
+            Text { text: "Home Control"; color: T.text; font-family: T.font; font-weight: 700; font-size: 34px; horizontal-alignment: center; }
+            Text {
+                text: App.login-step == 0 ? "Verbind met je Home Assistant" : App.login-step == 2 ? "Plak een langlevend toegangstoken" : "Log in met je Home Assistant-account";
+                color: T.text2;
+                font-family: T.font;
+                font-size: 17px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Rectangle { height: 14px; }
+            if App.login-step == 0: InputField {
+                placeholder: "https://ha.voorbeeld.nl";
+                text <=> App.url;
+                type: InputType.text;
+                accepted => { App.login-next(); }
+            }
+            if App.login-step == 1: VerticalLayout { spacing: 14px; for fl[i] in App.fields: InputField {
+                placeholder: fl.label;
+                text: fl.value;
+                secret: fl.secret;
+                edited(v) => { App.login-field(i, v); }
+                accepted => { App.login-next(); }
+            } }
+            if App.login-step == 2: InputField {
+                placeholder: "Token";
+                text <=> App.token;
+                secret: true;
+                accepted => { App.login-token(); }
+            }
+            if App.login-error != "": Text { text: App.login-error; color: T.red; font-family: T.font; font-size: 15px; wrap: word-wrap; horizontal-alignment: center; }
+            PillButton {
+                text: App.busy ? "Bezig…" : App.login-step == 0 ? "Verder" : "Inloggen";
+                enabled: !App.busy;
+                clicked => {
+                    if (App.login-step == 2) {
+                        App.login-token();
+                    } else {
+                        App.login-next();
+                    }
+                }
+            }
+            if App.login-step != 0: HorizontalLayout {
+                alignment: center;
+                Chip { text: "Ander adres"; clicked => { App.login-back(); } }
+            }
+            if App.login-step == 1: HorizontalLayout {
+                alignment: center;
+                Chip { text: "Inloggen met token"; clicked => { App.login-token(); } }
+            }
+        }
+    }
+}
+
+// ───────────── Detailblad ─────────────
+
+component VSlider inherits Rectangle {
+    in-out property <float> value;
+    in property <color> tone;
+    in property <string> icon;
+    in property <string> label;
+    callback moved(float);
+    callback released(float);
+    width: 126px;
+    height: 300px;
+    border-radius: 36px;
+    background: T.fill;
+    clip: true;
+    Rectangle {
+        y: parent.height * (1 - root.value);
+        height: parent.height * root.value;
+        background: root.tone;
+        animate y, height { duration: ta.pressed ? 0ms : 260ms; easing: ease-out; }
+    }
+    Text {
+        y: 22px;
+        text: root.label;
+        color: root.value > 0.88 ? #FFFFFF : T.text;
+        font-family: T.font;
+        font-weight: 700;
+        font-size: 22px;
+        height: 30px;
+    }
+    Mdi {
+        y: parent.height - 56px;
+        width: 34px;
+        height: 34px;
+        d: root.icon;
+        tone: root.value > 0.12 ? #FFFFFF : T.text2;
+    }
+    ta := TouchArea {
+        property <float> start-v;
+        property <length> start-y;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                self.start-v = root.value;
+                self.start-y = self.mouse-y;
+            }
+            if (e.kind == PointerEventKind.up) {
+                root.released(root.value);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.value = max(0, min(1, self.start-v + (self.start-y - self.mouse-y) / root.height));
+                root.moved(root.value);
+            }
+        }
+    }
+}
+
+component Swatch inherits Rectangle {
+    in property <color> c;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: root.c;
+    border-width: 2px;
+    border-color: T.dark ? rgba(255, 255, 255, 0.2) : rgba(0, 0, 0, 0.08);
+    transform-scale-x: ta.pressed ? 85% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: 380ms; easing: spring(0.45); }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component PowerButton inherits Rectangle {
+    in property <bool> on;
+    in property <color> tone: T.accent;
+    in property <string> icon: Icons.power;
+    callback clicked();
+    width: 84px;
+    height: 84px;
+    border-radius: 42px;
+    background: root.on ? root.tone : T.fill;
+    animate background { duration: 220ms; }
+    Mdi { width: 38px; height: 38px; d: root.icon; tone: root.on ? #FFFFFF : T.text2; }
+    transform-scale-x: ta.pressed ? 90% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: 380ms; easing: spring(0.45); }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component LightPanel inherits VerticalLayout {
+    in property <Detail> d;
+    spacing: 18px;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 18px;
+        if root.d.has-bri: VSlider {
+            value: root.d.on ? root.d.bri : 0;
+            tone: root.d.col;
+            icon: root.d.icon;
+            label: root.d.on ? round(self.value * 100) + "%" : "Uit";
+            moved(v) => { App.set-bri(root.d.id, v, false); }
+            released(v) => { App.set-bri(root.d.id, v, true); }
+        }
+        VerticalLayout {
+            alignment: center;
+            PowerButton { on: root.d.on; tone: root.d.col; clicked => { App.tap(root.d.id); } }
+        }
+    }
+    if root.d.has-color: HorizontalLayout {
+        alignment: space-between;
+        Swatch { c: #FFD8A8; clicked => { App.set-color(root.d.id, 0); } }
+        Swatch { c: #FFF4E5; clicked => { App.set-color(root.d.id, 1); } }
+        Swatch { c: #FF3B30; clicked => { App.set-color(root.d.id, 2); } }
+        Swatch { c: #FF9500; clicked => { App.set-color(root.d.id, 3); } }
+        Swatch { c: #34C759; clicked => { App.set-color(root.d.id, 4); } }
+        Swatch { c: #007AFF; clicked => { App.set-color(root.d.id, 5); } }
+        Swatch { c: #AF52DE; clicked => { App.set-color(root.d.id, 6); } }
+    }
+    if root.d.has-ct: VerticalLayout {
+        spacing: 8px;
+        Text { text: "Kleurtemperatuur"; color: T.text2; font-family: T.font; font-weight: 600; font-size: 14px; }
+        Slider {
+            value: root.d.ct;
+            thumb: true;
+            track: @linear-gradient(90deg, #FFA94D 0%, #FFF1DE 50%, #CFE3FF 100%);
+            released(v) => { App.set-ct(root.d.id, v); }
+        }
+    }
+    if root.d.has-color: VerticalLayout {
+        spacing: 8px;
+        Text { text: "Kleur"; color: T.text2; font-family: T.font; font-weight: 600; font-size: 14px; }
+        Slider {
+            value: root.d.hue;
+            thumb: true;
+            track: @linear-gradient(90deg, #FF0000 0%, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000 100%);
+            released(v) => { App.set-hue(root.d.id, v); }
+        }
+    }
+}
+
+component ClimatePanel inherits VerticalLayout {
+    in property <Detail> d;
+    spacing: 14px;
+    Group {
+        height: 210px;
+        Rectangle {
+            x: -parent.width * 0.2;
+            y: -parent.width * 0.5;
+            width: parent.width * 1.4;
+            height: self.width;
+            background: @radial-gradient(circle, root.d.col.with-alpha(root.d.on ? 0.35 : 0) 0%, transparent 65%);
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.d.action; color: T.text2; font-family: T.font; font-weight: 600; font-size: 15px; horizontal-alignment: center; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 18px;
+                if root.d.has-target: VerticalLayout {
+                    alignment: center;
+                    MediaButton { icon: "M19,13H5V11H19V13Z"; size: 54px; bg: T.fill; clicked => { App.set-target(root.d.id, root.d.target - root.d.tstep); } }
+                }
+                Text {
+                    text: root.d.has-target ? root.d.target-text : root.d.cur-temp;
+                    color: T.text;
+                    font-family: T.font;
+                    font-weight: 700;
+                    font-size: 64px;
+                    vertical-alignment: center;
+                }
+                if root.d.has-target: VerticalLayout {
+                    alignment: center;
+                    MediaButton { icon: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"; size: 54px; bg: T.fill; clicked => { App.set-target(root.d.id, root.d.target + root.d.tstep); } }
+                }
+            }
+            Text { text: root.d.cur-temp != "" ? "Binnen " + root.d.cur-temp : ""; color: T.text2; font-family: T.font; font-size: 15px; horizontal-alignment: center; }
+        }
+    }
+}
+
+component CoverPanel inherits HorizontalLayout {
+    in property <Detail> d;
+    alignment: center;
+    spacing: 18px;
+    if root.d.has-pos: VSlider {
+        value: root.d.pos;
+        tone: root.d.col;
+        icon: root.d.icon;
+        label: round(self.value * 100) + "%";
+        released(v) => { App.set-pos(root.d.id, v); }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 12px;
+        MediaButton { icon: "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z"; size: 64px; bg: T.cell; clicked => { App.cover(root.d.id, "open_cover"); } }
+        MediaButton { icon: "M18,18H6V6H18V18Z"; size: 64px; bg: T.cell; clicked => { App.cover(root.d.id, "stop_cover"); } }
+        MediaButton { icon: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"; size: 64px; bg: T.cell; clicked => { App.cover(root.d.id, "close_cover"); } }
+    }
+}
+
+component CtlCell inherits Rectangle {
+    in property <Ctl> c;
+    in property <string> id;
+    in property <bool> last;
+    height: box.preferred-height;
+    box := VerticalLayout {
+        padding-left: 18px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 10px;
+        if root.c.kind == 0: HorizontalLayout {
+            Text { text: root.c.label; color: T.text; font-family: T.font; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Switch { on: root.c.value > 0.5; toggled(v) => { App.control(root.id, root.c.key, v ? "1" : "0"); } }
+        }
+        if root.c.kind != 0: HorizontalLayout {
+            Text { text: root.c.label; color: T.text; font-family: T.font; font-size: 17px; horizontal-stretch: 1; overflow: elide; }
+            if root.c.kind == 1 || root.c.kind == 4: Text { text: root.c.text; color: T.text2; font-family: T.font; font-size: 17px; }
+        }
+        if root.c.kind == 1: Slider {
+            value: (root.c.value - root.c.min) / max(0.0001, root.c.max - root.c.min);
+            released(v) => { App.control(root.id, root.c.key, (root.c.min + v * (root.c.max - root.c.min)) + ""); }
+        }
+        if root.c.kind == 2 || root.c.kind == 3: Flickable {
+            height: 40px;
+            content-width: opts.preferred-width;
+            opts := HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                for o[i] in root.c.options: Chip {
+                    text: o;
+                    active: root.c.kind == 2 && i == root.c.sel;
+                    background: self.active ? T.accent : T.fill;
+                    clicked => { App.control(root.id, root.c.key, i + ""); }
+                }
+            }
+        }
+        if root.c.kind == 4: HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Chip { text: "−"; clicked => { App.control(root.id, root.c.key, (root.c.value - root.c.step) + ""); } }
+            Chip { text: "+"; clicked => { App.control(root.id, root.c.key, (root.c.value + root.c.step) + ""); } }
+        }
+        if root.c.kind == 5: InputField {
+            text: root.c.text;
+            background: T.fill;
+            accepted => { App.control(root.id, root.c.key, self.text); }
+        }
+    }
+    if !root.last: Sep { y: parent.height - 1px; }
+}
+
+component DetailSheet inherits Rectangle {
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    property <bool> open: App.detail-open;
+    property <Detail> d: App.detail;
+    Rectangle {
+        background: root.open ? rgba(0, 0, 0, 0.5) : transparent;
+        animate background { duration: 240ms; }
+        TouchArea { enabled: root.open; clicked => { App.detail-open = false; } }
+    }
+    pane := Rectangle {
+        height: root.height - root.safe-top - 10px;
+        y: root.open ? root.height - self.height : root.height + 30px;
+        animate y { duration: 440ms; easing: spring(0.1); }
+        background: T.bg;
+        border-top-left-radius: 30px;
+        border-top-right-radius: 30px;
+        clip: true;
+        TouchArea { }
+        Rectangle {
+            x: -parent.width * 0.4;
+            y: -parent.width * 0.6;
+            width: parent.width * 1.3;
+            height: self.width;
+            background: @radial-gradient(circle, root.d.col.with-alpha(root.d.on ? (T.dark ? 0.45 : 0.3) : 0.0) 0%, root.d.col.with-alpha(0) 65%);
+            animate background { duration: 400ms; }
+        }
+        Rectangle { y: 8px; width: 36px; height: 5px; border-radius: 2.5px; background: T.text3; }
+        f := Flickable {
+            y: 20px;
+            height: parent.height - 20px;
+            content-height: col.preferred-height + root.safe-bottom + 24px;
+            col := VerticalLayout {
+                y: 0;
+                width: f.width;
+                height: self.preferred-height;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 0px;
+                HorizontalLayout {
+                    padding-left: 4px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; IconBubble { size: 52px; icon: root.d.icon; on: root.d.on; tint: root.d.col; avail: root.d.avail; clicked => { App.tap(root.d.id); } } }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text { text: root.d.name; color: T.text; font-family: T.font; font-weight: 700; font-size: 22px; wrap: word-wrap; }
+                        Text { text: root.d.sub; color: T.text2; font-family: T.font; font-size: 14px; overflow: elide; }
+                    }
+                    VerticalLayout { alignment: center; Star { on: root.d.fav; clicked => { App.toggle-fav(root.d.id); } } }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 16px;
+                            background: T.fill;
+                            Icon { width: 13px; height: 13px; commands: "M6 6l12 12M18 6L6 18"; tone: T.text2; stroke-width: 2.6px; }
+                            TouchArea { clicked => { App.detail-open = false; } }
+                        }
+                    }
+                }
+                Text {
+                    text: root.d.big != "" ? root.d.big : root.d.state;
+                    color: T.text;
+                    font-family: T.font;
+                    font-weight: 700;
+                    font-size: root.d.big != "" ? 48px : 26px;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                    height: self.preferred-height + 40px;
+                    vertical-alignment: center;
+                }
+                if root.d.domain == "light": LightPanel { d: root.d; }
+                if root.d.domain == "climate": ClimatePanel { d: root.d; }
+                if root.d.domain == "cover": CoverPanel { d: root.d; }
+                if root.d.domain == "media_player": MediaPanel { m: App.detail-media; art: min(root.width - 32px, 230px); }
+                if root.d.kind == 0 && root.d.domain != "light" && root.d.domain != "cover" && root.d.domain != "media_player" && root.d.domain != "climate": HorizontalLayout {
+                    alignment: center;
+                    PowerButton { on: root.d.on; tone: root.d.col; icon: root.d.icon; clicked => { App.tap(root.d.id); } }
+                }
+                if root.d.domain == "climate": HorizontalLayout {
+                    padding-top: 4px;
+                    alignment: center;
+                    PowerButton { on: root.d.on; tone: root.d.col; clicked => { App.tap(root.d.id); } }
+                }
+                if root.d.kind == 1: PillButton {
+                    text: root.d.domain == "scene" ? "Scène activeren" : root.d.domain == "script" ? "Script uitvoeren" : "Indrukken";
+                    icon: Icons.play;
+                    enabled: root.d.avail;
+                    clicked => { App.tap(root.d.id); }
+                }
+                if root.d.has-pic: Rectangle {
+                    height: self.width * 0.6;
+                    border-radius: 20px;
+                    clip: true;
+                    background: T.fill;
+                    Image { source: root.d.pic; width: parent.width; height: parent.height; image-fit: cover; }
+                }
+                if root.d.can-install: VerticalLayout {
+                    spacing: 10px;
+                    if root.d.notes != "": Group {
+                        height: nt.preferred-height + 28px;
+                        nt := Text { x: 16px; width: parent.width - 32px; text: root.d.notes; color: T.text2; font-family: T.font; font-size: 15px; wrap: word-wrap; }
+                    }
+                    PillButton { text: "Installeren"; icon: "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z"; clicked => { App.install-update(root.d.id); } }
+                }
+                if App.controls.length > 0: Rectangle { height: 22px; }
+                if App.controls.length > 0: Group {
+                    height: cc.preferred-height;
+                    cc := VerticalLayout {
+                        for c[i] in App.controls: CtlCell { c: c; id: root.d.id; last: i == App.controls.length - 1; }
+                    }
+                }
+                if root.d.has-graph: Header { text: "Laatste 24 uur"; right: root.d.graph-state; }
+                if root.d.has-graph: Group {
+                    height: 190px;
+                    Path {
+                        x: 12px;
+                        y: 34px;
+                        width: parent.width - 24px;
+                        height: 130px;
+                        viewbox-width: 1000;
+                        viewbox-height: 300;
+                        commands: root.d.graph-fill;
+                        fill: @linear-gradient(180deg, T.accent.with-alpha(0.35) 0%, T.accent.with-alpha(0) 100%);
+                        stroke-width: 0px;
+                    }
+                    Path {
+                        x: 12px;
+                        y: 34px;
+                        width: parent.width - 24px;
+                        height: 130px;
+                        viewbox-width: 1000;
+                        viewbox-height: 300;
+                        commands: root.d.graph;
+                        fill: transparent;
+                        stroke: T.accent;
+                        stroke-width: 2.5px;
+                    }
+                    Text { x: 16px; y: 10px; text: root.d.graph-max; color: T.text2; font-family: T.font; font-size: 13px; }
+                    Text { x: 16px; y: parent.height - 24px; text: root.d.graph-min; color: T.text2; font-family: T.font; font-size: 13px; }
+                }
+                if root.d.timeline.length > 0: Header { text: "Geschiedenis"; }
+                if root.d.timeline.length > 0: Group {
+                    height: tl.preferred-height;
+                    tl := VerticalLayout {
+                        for r[i] in root.d.timeline: LogCell { r: r; last: i == root.d.timeline.length - 1; }
+                    }
+                }
+                if App.attributes.length > 0: Header { text: "Kenmerken"; }
+                if App.attributes.length > 0: Group {
+                    height: at.preferred-height;
+                    at := VerticalLayout {
+                        for a[i] in App.attributes: KVCell { k: a.k; v: a.v; last: i == App.attributes.length - 1; clicked => { App.copy(a.v); } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ───────────── navigatie ─────────────
+
+component TabBar inherits Rectangle {
+    property <[{icon: string, label: string}]> items: [
+        { icon: "M3.5 10.5L12 3.5l8.5 7M5.5 9v11h13V9M10 20v-5.5h4V20", label: "Thuis" },
+        { icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", label: "Ruimtes" },
+        { icon: "M9 18V5.5l11-2V16M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", label: "Media" },
+        { icon: "M4 6h16M4 12h16M4 18h16", label: "Meer" },
+    ];
+    height: 64px;
+    pill := LiquidGlass {
+        x: 0;
+        width: parent.width - 64px - 12px;
+        height: 64px;
+        property <length> w: (self.width - 8px) / 4;
+        Rectangle {
+            visible: App.tab <= 3 || App.tab == 7;
+            x: 4px + (App.tab == 7 ? 3 : min(App.tab, 3)) * pill.w;
+            y: 4px;
+            width: pill.w;
+            height: pill.height - 8px;
+            border-radius: self.height / 2;
+            background: T.dark ? rgba(255, 255, 255, 0.12) : rgba(0, 0, 0, 0.06);
+            animate x { duration: 420ms; easing: spring(0.3); }
+        }
+        for it[i] in root.items: tab := Rectangle {
+            property <bool> sel: App.tab == i || (i == 3 && App.tab == 7);
+            x: 4px + i * pill.w;
+            width: pill.w;
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                Rectangle {
+                    height: 24px;
+                    Icon {
+                        width: 24px;
+                        height: 24px;
+                        commands: it.icon;
+                        tone: tab.sel ? T.accent-text : T.text;
+                        transform-scale-x: ta.pressed ? 85% : tab.sel ? 108% : 100%;
+                        transform-scale-y: self.transform-scale-x;
+                        animate transform-scale-x { duration: 420ms; easing: spring(0.45); }
+                    }
+                }
+                Text {
+                    text: it.label;
+                    horizontal-alignment: center;
+                    color: tab.sel ? T.accent-text : T.text;
+                    font-family: T.font;
+                    font-weight: 600;
+                    font-size: 12px;
+                }
+            }
+            ta := TouchArea {
+                clicked => {
+                    App.tab = i;
+                    App.area-open = false;
+                }
+            }
+        }
+    }
+    LiquidGlass {
+        x: parent.width - 64px;
+        width: 64px;
+        height: 64px;
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: App.tab == 4 ? @linear-gradient(135deg, T.accent 0%, #7C4DFF 100%) : transparent;
+            Icon {
+                width: 26px;
+                height: 26px;
+                commands: "M4 5.5h16v10H9l-4 3.5v-3.5H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01";
+                tone: App.tab == 4 ? #FFFFFF : T.text;
+                stroke-width: 2.2px;
+                transform-scale-x: sa.pressed ? 85% : 100%;
+                transform-scale-y: self.transform-scale-x;
+                animate transform-scale-x { duration: 420ms; easing: spring(0.45); }
+            }
+        }
+        sa := TouchArea { clicked => { App.tab = 4; } }
+    }
+}
+
+component Toast inherits Rectangle {
+    in property <length> top;
+    property <bool> show: false;
+    Timer {
+        interval: 2400ms;
+        running: root.show;
+        triggered => { root.show = false; }
+    }
+    pill := Rectangle {
+        property <int> seq: App.toast-seq;
+        changed seq => { root.show = true; }
+        width: min(root.width - 40px, t.preferred-width + 40px);
+        height: 46px;
+        x: (root.width - self.width) / 2;
+        y: root.show ? root.top : -80px;
+        border-radius: 23px;
+        background: T.cell;
+        drop-shadow-color: rgba(0, 0, 0, 0.3);
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        animate y { duration: 440ms; easing: spring(0.25); }
+        t := Text {
+            text: App.toast;
+            color: T.text;
+            font-family: T.font;
+            font-weight: 600;
+            font-size: 15px;
+            overflow: elide;
+            width: parent.width - 32px;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Home Control";
+    background: T.bg;
+    default-font-family: T.font;
+    preferred-width: 400px;
+    preferred-height: 860px;
+    min-height: 480px;
+    max-height: 5000px;
+    max-width: 5000px;
+    min-width: 320px;
+
+    property <length> sat: max(root.safe-area-insets.top, 8px);
+    property <length> sab: root.safe-area-insets.bottom;
+    property <length> top: root.sat + 62px;
+    property <length> bottom: root.sab + 100px;
+
+    // focus terug naar de hoofdlaag (anders werkt de terugknop niet meer na inloggen of sluiten)
+    property <bool> li: App.logged-in;
+    changed li => { fs.focus(); }
+    property <bool> sheets: App.detail-open || App.area-open;
+    changed sheets => { fs.focus(); }
+    property <int> tabnow: App.tab;
+    changed tabnow => {
+        if (App.tab != 4 && App.tab != 6) {
+            fs.focus();
+        }
+    }
+
+    fs := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == Key.Back || e.text == Key.Escape) {
+                App.back();
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            visible: App.logged-in;
+            Home { top: root.top; bottom: root.bottom; opacity: App.tab == 0 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            Rooms { top: root.top; bottom: root.bottom; opacity: App.tab == 1 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            MediaScreen { top: root.top; bottom: root.bottom; opacity: App.tab == 2 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            More { top: root.top; bottom: root.bottom; opacity: App.tab == 3 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            Assist { top: root.top; bottom: root.bottom; opacity: App.tab == 4 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            Settings { top: root.top; bottom: root.bottom; opacity: App.tab == 5 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            SearchScreen { top: root.top; bottom: root.bottom; opacity: App.tab == 6 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+            SubPage { top: root.top; bottom: root.bottom; opacity: App.tab == 7 ? 1 : 0; visible: self.opacity > 0.01; animate opacity { duration: 160ms; } }
+
+            // bovenbalk
+            Rectangle { y: 0; height: root.top; background: T.bg; }
+            Rectangle {
+                y: root.top;
+                height: 24px;
+                background: @linear-gradient(180deg, T.bg 0%, T.bg.with-alpha(0) 100%);
+            }
+            Rectangle {
+                y: root.sat;
+                height: 56px;
+                RoundButton {
+                    x: 14px;
+                    icon: App.tab == 7 || (App.tab == 6 && App.pick-mode > 0) ? "M15 5l-7 7 7 7" : "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-2 1.2L14.8 21h-4l-.3-2.4a7 7 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-3L4.6 9.3l2-3.4 1.9.7a7 7 0 0 1 2-1.2L10.8 3h4l.3 2.4a7 7 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 3z";
+                    active: App.tab == 5;
+                    clicked => {
+                        if (App.tab == 7) {
+                            App.tab = App.page == "widgets" ? 5 : 3;
+                        } else if (App.tab == 6 && App.pick-mode >= 2 && App.pick-mode < 100) {
+                            App.pick-mode = 0;
+                            App.tab = 7;
+                        } else if (App.tab == 6 && (App.pick-mode == 1 || App.pick-mode >= 100)) {
+                            App.pick-mode = 0;
+                            App.tab = 0;
+                        } else {
+                            App.tab = App.tab == 5 ? 0 : 5;
+                        }
+                    }
+                }
+                if App.tab == 0: HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 34px;
+                            height: 34px;
+                            border-radius: 10px;
+                            clip: true;
+                            Image { source: @image-url("logo.png"); width: 34px; height: 34px; }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Home Control"; color: T.text; font-family: T.font; font-weight: 700; font-size: 18px; vertical-alignment: center; }
+                    }
+                }
+                if App.tab != 0: Text {
+                    text: App.tab == 1 ? "Ruimtes" : App.tab == 2 ? "Media" : App.tab == 3 ? "Meer" : App.tab == 4 ? "Assist" : App.tab == 5 ? "Instellingen" : App.tab == 6 ? (App.pick-mode > 0 ? "Kiezen" : "Zoeken") : App.page-title;
+                    color: T.text;
+                    font-family: T.font;
+                    font-weight: 700;
+                    font-size: 18px;
+                }
+                RoundButton {
+                    x: parent.width - self.width - 14px;
+                    icon: "M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM16.2 16.2L20.5 20.5";
+                    active: App.tab == 6;
+                    clicked => {
+                        App.pick-mode = 0;
+                        App.tab = App.tab == 6 ? 0 : 6;
+                        App.query-changed();
+                    }
+                }
+            }
+            Rectangle { y: root.top - 1px; height: 0.5px; background: T.sep; }
+
+            // verbindingsbalk
+            if App.status == 3 || App.status == 4: Rectangle {
+                x: 16px;
+                y: root.top + 8px;
+                width: parent.width - 32px;
+                height: 40px;
+                border-radius: 20px;
+                background: App.status == 4 ? T.red : T.orange;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 6px;
+                    Text { text: App.status-text; color: #FFFFFF; font-family: T.font; font-weight: 600; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    Chip {
+                        y: 4px;
+                        height: 32px;
+                        text: App.status == 4 ? "Inloggen" : "Opnieuw";
+                        clicked => {
+                            if (App.status == 4) {
+                                App.logout();
+                            } else {
+                                App.reconnect();
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height;
+                height: root.bottom + 10px;
+                background: @linear-gradient(0deg, T.bg.with-alpha(0.9) 0%, T.bg.with-alpha(0.6) 45%, T.bg.with-alpha(0) 100%);
+            }
+            TabBar {
+                x: 16px;
+                width: parent.width - 32px;
+                y: parent.height - self.height - root.sab - 14px;
+            }
+            AreaSheet { safe-top: root.sat; safe-bottom: root.sab; }
+            DetailSheet { safe-top: root.sat; safe-bottom: root.sab; }
+        }
+
+        if !App.logged-in: Login { safe-top: root.sat; }
+
+        Toast { top: root.sat + 6px; height: 0px; y: 0; }
+    }
+}

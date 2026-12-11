@@ -1,0 +1,66 @@
+# Bij elke push naar main: Rust-kern voor Android bouwen, ondertekende APK maken en als release
+# "v1.0.N" publiceren (de app-updater kijkt naar releases/latest).
+name: apk
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md", "icon/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Android SDK, NDK 30 en cargo-ndk
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.0" "build-tools;36.0.0" "ndk;30.0.16248370" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          cargo install cargo-ndk --locked
+
+      - name: Tests van de kern
+        run: cargo test --lib --release
+
+      - name: Ondertekeningssleutel klaarzetten
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/homecontrol-release.jks"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HOMECONTROL_KEYSTORE_BASE64 }}
+
+      - name: APK bouwen
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./android/build.sh
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          HOMECONTROL_KEYSTORE: ${{ runner.temp }}/homecontrol-release.jks
+          HOMECONTROL_KEYSTORE_PASSWORD: ${{ secrets.HOMECONTROL_KEYSTORE_PASSWORD }}
+          HOMECONTROL_KEY_ALIAS: ${{ secrets.HOMECONTROL_KEY_ALIAS }}
+          HOMECONTROL_KEY_PASSWORD: ${{ secrets.HOMECONTROL_KEY_PASSWORD }}
+
+      - name: Release publiceren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk HomeControl.apk
+          printf '%s\n' "${COMMIT_MSG:-Handmatig gebouwd}" > notes.md
+          gh release create "v1.0.${{ github.run_number }}" HomeControl.apk \
+            --title "Home Control 1.0.${{ github.run_number }}" --notes-file notes.md

@@ -1,0 +1,250 @@
+import { Palette } from "std-widgets.slint";
+import "fonts/InstrumentSans.ttf";
+
+// Zelfde rustige iOS-achtige basis als Dartscheme, met het blauw van het icoon als accent.
+export global T {
+    in-out property <int> mode: 0; // 0 systeem, 1 licht, 2 donker
+    out property <bool> dark: mode == 2 || (mode == 0 && Palette.color-scheme != ColorScheme.light);
+    out property <color> bg: dark ? #000000 : #F2F2F7;
+    out property <color> cell: dark ? #1C1C1E : #FFFFFF;
+    out property <color> cell-pressed: dark ? #2C2C2E : #E5E5EA;
+    out property <color> fill: dark ? #2C2C2E : #E9E9EE;
+    out property <color> sep: dark ? #38383A : #D8D8DC;
+    out property <color> text: dark ? #FFFFFF : #000000;
+    out property <color> text2: dark ? #98989F : #6C6C70;
+    out property <color> text3: dark ? #636366 : #AEAEB2;
+    out property <color> accent: #04B6FF;
+    out property <color> accent-text: dark ? #4CC9FF : #0091D1;
+    out property <color> blue: dark ? #0A84FF : #007AFF;
+    out property <color> red: dark ? #FF453A : #FF3B30;
+    out property <color> green: dark ? #30D158 : #34C759;
+    out property <color> yellow: dark ? #FFD60A : #FFCC00;
+    out property <color> orange: dark ? #FF9F0A : #FF9500;
+    out property <string> font: "Instrument Sans";
+}
+
+// Lijn-iconen voor de navigatie (24×24)
+export component Icon inherits Path {
+    in property <color> tone: T.text;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: self.tone;
+    stroke-width: 2px;
+}
+
+// Gevulde MDI-iconen van Home Assistant
+export component Mdi inherits Path {
+    in property <string> d;
+    in property <color> tone: T.text;
+    commands: self.d;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: self.tone;
+    stroke-width: 0px;
+}
+
+export component LiveDot inherits Rectangle {
+    in property <color> tone: T.green;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: root.tone;
+    opacity: 0.45 + 0.55 * abs(sin(animation-tick() / 1.8s * 360deg));
+}
+
+export component Switch inherits Rectangle {
+    in-out property <bool> on;
+    in property <color> tone: T.green;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 51px;
+    height: 31px;
+    border-radius: 15.5px;
+    background: root.on ? root.tone : T.fill;
+    opacity: root.enabled ? 1 : 0.4;
+    animate background { duration: 200ms; }
+    Rectangle {
+        property <bool> squeeze: ta.pressed;
+        width: self.squeeze ? 34px : 27px;
+        height: 27px;
+        y: 2px;
+        x: root.on ? parent.width - self.width - 2px : 2px;
+        border-radius: 13.5px;
+        background: #FFFFFF;
+        drop-shadow-color: rgba(0, 0, 0, 0.18);
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        animate x, width { duration: 380ms; easing: spring(0.25); }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.on = !root.on;
+            root.toggled(root.on);
+        }
+    }
+}
+
+export component Segmented inherits Rectangle {
+    in property <[string]> items;
+    in-out property <int> current;
+    callback picked(int);
+    height: 34px;
+    border-radius: 9px;
+    background: T.fill;
+    property <length> w: (self.width - 4px) / max(1, self.items.length);
+    if root.current >= 0: Rectangle {
+        x: 2px + root.current * root.w;
+        y: 2px;
+        width: root.w;
+        height: root.height - 4px;
+        border-radius: 7px;
+        background: T.dark ? #636366 : #FFFFFF;
+        drop-shadow-color: rgba(0, 0, 0, 0.12);
+        drop-shadow-blur: 6px;
+        drop-shadow-offset-y: 2px;
+        animate x { duration: 320ms; easing: spring(0.15); }
+    }
+    for it[i] in root.items: Rectangle {
+        x: 2px + i * root.w;
+        width: root.w;
+        Text {
+            text: it;
+            color: T.text;
+            font-family: T.font;
+            font-weight: i == root.current ? 600 : 500;
+            font-size: 14px;
+            overflow: elide;
+        }
+        TouchArea { clicked => { root.current = i; root.picked(i); } }
+    }
+}
+
+export component Star inherits Rectangle {
+    in property <bool> on;
+    in property <length> size: 24px;
+    in property <color> idle: T.text3;
+    callback clicked();
+    width: 44px;
+    height: 44px;
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.9l-5.5 2.88 1.05-6.12L3.1 9.3l6.15-.9z";
+        fill: root.on ? T.yellow : transparent;
+        stroke: root.on ? T.yellow : root.idle;
+        stroke-width: 1.8px;
+        transform-scale-x: ta.pressed ? 75% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate transform-scale-x { duration: 380ms; easing: spring(0.5); }
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+// Vloeibaar glas: alleen voor de zwevende balk en de Assist-knop.
+export component LiquidGlass inherits Rectangle {
+    border-radius: self.height / 2;
+    background: T.dark ? rgba(28, 28, 30, 0.86) : rgba(250, 250, 252, 0.88);
+    border-width: 1px;
+    border-color: @linear-gradient(170deg,
+        rgba(255, 255, 255, T.dark ? 0.30 : 0.95) 0%,
+        rgba(255, 255, 255, T.dark ? 0.06 : 0.4) 45%,
+        rgba(255, 255, 255, T.dark ? 0.16 : 0.8) 100%);
+    drop-shadow-color: rgba(0, 0, 0, T.dark ? 0.55 : 0.14);
+    drop-shadow-blur: 30px;
+    drop-shadow-offset-y: 10px;
+    Rectangle {
+        x: parent.height * 0.4;
+        y: 1px;
+        width: parent.width - parent.height * 0.8;
+        height: 1px;
+        background: @linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, T.dark ? 0.35 : 1) 50%, transparent 100%);
+    }
+    @children
+}
+
+// Horizontale schuif in iOS-stijl (dik, met vulling)
+export component Slider inherits Rectangle {
+    in-out property <float> value; // 0..1
+    in property <color> tone: T.accent;
+    in property <brush> track: T.fill;
+    in property <bool> thumb: false;
+    callback moved(float);
+    callback released(float);
+    height: 40px;
+    border-radius: 20px;
+    background: root.track;
+    clip: true;
+    if !root.thumb: Rectangle {
+        x: 0;
+        width: max(root.height, root.width * root.value);
+        border-radius: root.height / 2;
+        background: root.tone;
+        animate width { duration: ta.pressed ? 0ms : 260ms; easing: ease-out; }
+    }
+    if root.thumb: Rectangle {
+        x: (root.width - root.height) * root.value + 4px;
+        y: 4px;
+        width: root.height - 8px;
+        height: root.height - 8px;
+        border-radius: self.height / 2;
+        background: #FFFFFF;
+        border-width: 2px;
+        border-color: rgba(0, 0, 0, 0.12);
+        drop-shadow-color: rgba(0, 0, 0, 0.25);
+        drop-shadow-blur: 6px;
+    }
+    ta := TouchArea {
+        moved => {
+            if (self.pressed) {
+                root.value = max(0, min(1, self.mouse-x / root.width));
+                root.moved(root.value);
+            }
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                root.value = max(0, min(1, self.mouse-x / root.width));
+                root.moved(root.value);
+            }
+            if (e.kind == PointerEventKind.up) {
+                root.released(root.value);
+            }
+        }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <string> icon;
+    in property <color> tone: T.accent;
+    callback clicked();
+    height: 38px;
+    width: row.preferred-width + 30px;
+    border-radius: 19px;
+    background: root.active ? root.tone : ta.pressed ? T.cell-pressed : T.cell;
+    animate background { duration: 160ms; }
+    row := HorizontalLayout {
+        spacing: 6px;
+        alignment: center;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Mdi { d: root.icon; width: 18px; height: 18px; tone: root.active ? #FFFFFF : T.text; }
+        }
+        Text {
+            text: root.text;
+            color: root.active ? #FFFFFF : T.text;
+            font-family: T.font;
+            font-weight: 600;
+            font-size: 15px;
+            vertical-alignment: center;
+        }
+    }
+    transform-scale-x: ta.pressed ? 95% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: 300ms; easing: spring(0.4); }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
